@@ -160,6 +160,59 @@ table.list th{background:var(--bg-hanji-deep);font-weight:800}
 .spincard.hit .spinmsg{color:var(--obang-jeok);font-weight:900}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
 
+
+/* 머리 · 설정 창 · 규칙 */
+.top h1 span{display:flex;flex-direction:column;line-height:1.05}
+.top h1 small{font-family:var(--font-sans);font-size:13px;font-weight:700;color:var(--ink-secondary);letter-spacing:0}
+.modalwrap{position:fixed;inset:0;background:rgba(30,26,22,.55);z-index:40;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:30px 14px}
+.modal{background:var(--bg-hanji);border:3px solid var(--border-strong);border-radius:var(--radius-lg);padding:22px;width:min(760px,100%)}
+.modal .card{margin-bottom:12px}
+.modal .card h2{font-size:19px}
+.rulewrap{position:fixed;inset:0;background:rgba(20,17,14,.86);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.rulebox{position:relative;width:min(92vw,160vh);aspect-ratio:16/9}
+.rulebox iframe{width:100%;height:100%;border:0;border-radius:var(--radius-md);background:#000}
+.ruleclose{position:absolute;top:-52px;right:0}
+.exframe{width:1000px;height:600px;transform-origin:0 0;background:var(--bg-hanji);background-image:radial-gradient(rgba(43,38,34,.04) 1px,transparent 0);background-size:16px 16px;border:4px solid var(--obang-hwang);border-radius:22px;overflow:hidden;position:relative}
+.ex{position:absolute;inset:0;padding:34px 40px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.exbar{display:flex;gap:10px;align-items:center}
+.exdots{display:flex;gap:8px;margin:0 10px}.exdots span{width:12px;height:12px;border-radius:50%;background:#6b625a}.exdots span.on{background:var(--obang-hwang)}
+.ex .k1,.ex .k2,.ex .k3{opacity:0;transform:translateY(16px);transition:opacity .5s,transform .5s}
+.ex.p1 .k1,.ex.p2 .k1,.ex.p3 .k1,.ex.p2 .k2,.ex.p3 .k2,.ex.p3 .k3{opacity:1;transform:none}
+.exc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.exicon{width:170px}
+.extitle{font-family:var(--font-display);font-size:64px;font-weight:700}
+.exsub{font-size:30px;font-weight:800;color:var(--obang-cheong)}
+.exh{font-family:var(--font-display);font-size:44px;font-weight:700;text-align:center}
+.excap{font-size:27px;font-weight:700;text-align:center;color:var(--ink-secondary)}
+.excap b{color:var(--obang-jeok)}
+.kids{display:flex;gap:18px;justify-content:center}
+.kid{width:150px;background:var(--bg-hanji-card);border:3px solid var(--border-subtle);border-radius:18px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;transition:opacity .5s,filter .5s,border-color .5s}
+.kid.big{width:340px;padding:22px}
+.kid .av{width:60px;height:60px;border-radius:50%;background:var(--obang-cheong-tint);border:3px solid var(--obang-cheong);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:var(--obang-cheong)}
+.kid .kn{font-size:22px;font-weight:800}
+.kid .stones{justify-content:center}
+.kid.big .stone{width:34px;height:34px}
+.kid .stone{transition:opacity .7s,transform .7s}
+.ex.p1 .kid .stone.gone,.ex.p2 .kid .stone.gone,.ex.p3 .kid .stone.gone{opacity:0;transform:translateY(40px)}
+.kid .bet{font-size:40px;font-weight:900;width:70px;height:70px;border-radius:16px;background:#fff;border:3px solid var(--border-strong);display:flex;align-items:center;justify-content:center;position:relative}
+.ex.p2 .kid.dup,.ex.p3 .kid.dup{opacity:.4;filter:grayscale(1)}
+.ex.p2 .kid.dup .bet::after,.ex.p3 .kid.dup .bet::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:5px;background:var(--obang-jeok);transform:rotate(-20deg)}
+.ex.p3 .kid.win{border-color:var(--obang-jeok);background:var(--obang-jeok-tint)}
+.ex.p3 .kid.win .bet{border-color:var(--obang-jeok);color:var(--obang-jeok)}
+.kstamp{position:absolute;top:-16px;right:-14px;background:#fff;border:3px solid var(--obang-jeok);color:var(--obang-jeok);font-weight:900;font-size:20px;padding:2px 10px;border-radius:6px;transform:rotate(8deg)}
+.ex.p3 .kstamp{transform:rotate(8deg)}
+.exseat{font-family:var(--font-display);font-size:40px;font-weight:700;background:var(--seat-open-bg);border:4px solid var(--seat-open-border);box-shadow:0 0 0 8px rgba(224,168,46,.3);border-radius:16px;padding:16px 46px}
+.exroll{display:flex;flex-direction:column;align-items:center;gap:12px}
+.rollbox{width:260px;height:76px;overflow:hidden;border:4px solid var(--obang-hwang);border-radius:14px;background:var(--bg-hanji-card)}
+.rollnames{animation:roll 2.4s cubic-bezier(.2,.7,.3,1) infinite}
+.rollnames div{height:68px;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:42px;font-weight:700}
+@keyframes roll{0%{transform:translateY(0)}80%,100%{transform:translateY(-340px)}}
+.exchoose{display:flex;gap:30px}
+.chs{font-family:var(--font-display);font-size:44px;font-weight:700;width:180px;height:130px;border-radius:18px;background:var(--seat-sold-bg);border:3px solid var(--seat-sold-border);display:flex;align-items:center;justify-content:center;transition:all .5s}
+.ex.p2 .chs:not(.pick),.ex.p3 .chs:not(.pick){opacity:.35}
+.ex.p2 .chs.pick,.ex.p3 .chs.pick{background:var(--seat-mine-bg);border-color:var(--seat-mine-border);color:#fff;transform:scale(1.08)}
+.exend{font-family:var(--font-display);font-size:38px;font-weight:700;color:var(--obang-jeok);margin-top:10px}
+
 /* 출력 */
 .printhead{display:none}
 @media print{
@@ -184,7 +237,7 @@ table.list th{background:var(--bg-hanji-deep);font-weight:800}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
 const $app = document.getElementById("app");
@@ -196,11 +249,39 @@ const CFG = window.FIREBASE_CONFIG || {};
 const DEMO = !CFG.apiKey;
 const rand = n => Math.floor(Math.random() * n);
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+/* 저장: 로그인한 선생님은 계정(파이어베이스)에, 아니면 이 브라우저에 */
+const CLOUD = { uid:null, cache:null, timers:{} };
 const LS = {
-  get(k, d){ try{ const v = localStorage.getItem("sa_"+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem("sa_"+k, JSON.stringify(v)); }catch(e){} },
-  del(k){ try{ localStorage.removeItem("sa_"+k); }catch(e){} }
+  get(k, d){
+    if(CLOUD.cache){ const v = CLOUD.cache[k]; if(v === undefined || v === null) return d; try{ return JSON.parse(v); }catch(e){ return d; } }
+    try{ const v = localStorage.getItem("sa_"+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; }
+  },
+  set(k, v){
+    if(CLOUD.cache){
+      CLOUD.cache[k] = JSON.stringify(v);
+      clearTimeout(CLOUD.timers[k]);
+      CLOUD.timers[k] = setTimeout(() => DB.set("users/" + CLOUD.uid + "/prefs/" + k, CLOUD.cache[k]).catch(e => console.warn("저장 실패", k, e)), 400);
+      return;
+    }
+    try{ localStorage.setItem("sa_"+k, JSON.stringify(v)); }catch(e){}
+  },
+  del(k){
+    if(CLOUD.cache){ delete CLOUD.cache[k]; DB.remove("users/" + CLOUD.uid + "/prefs/" + k).catch(() => {}); return; }
+    try{ localStorage.removeItem("sa_"+k); }catch(e){}
+  }
 };
+const PREF_KEYS = ["preset","n","layout","max","customLayout","customEdit","history","sound","video","code"];
+async function loadCloudPrefs(uid){
+  const v = await DB.get("users/" + uid + "/prefs");
+  CLOUD.uid = uid; CLOUD.cache = {};
+  if(v){ Object.assign(CLOUD.cache, v); }
+  else {
+    // 처음 로그인: 이 브라우저에 있던 설정을 계정으로 옮김 (방 번호는 제외)
+    const up = {};
+    for(const k of PREF_KEYS){ if(k === "code") continue; const raw = localStorage.getItem("sa_"+k); if(raw != null){ CLOUD.cache[k] = raw; up[k] = raw; } }
+    if(Object.keys(up).length) await DB.update("users/" + uid + "/prefs", up).catch(() => {});
+  }
+}
 
 /* ───────── 데이터 연결 (파이어베이스 / 체험 모드) ───────── */
 const DB = (() => {
@@ -220,6 +301,7 @@ const DB = (() => {
     const save = () => { prune(store); localStorage.setItem(KEY, JSON.stringify(store)); if(bc) bc.postMessage(1); notify(); };
     if (bc) bc.onmessage = () => { store = load(); notify(); };
     window.addEventListener("storage", e => { if(e.key === KEY){ store = load(); notify(); } });
+    api.user = { displayName:"체험 모드", email:"" };
     api.init = async () => {
       const st = IS_STUDENT ? sessionStorage : localStorage;
       let id = st.getItem("sa_demo_uid");
@@ -238,10 +320,17 @@ const DB = (() => {
       for(const n of ["app","auth","database"]) await load(`https://www.gstatic.com/firebasejs/${V}/firebase-${n}-compat.js`);
       firebase.initializeApp(CFG);
       const auth = firebase.auth();
+      api.auth = auth;
       const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
-      api.uid = u ? u.uid : (await auth.signInAnonymously()).user.uid;
+      if(IS_STUDENT){ api.uid = u ? u.uid : (await auth.signInAnonymously()).user.uid; api.user = u; }
+      else { api.user = (u && !u.isAnonymous) ? u : null; api.uid = api.user ? api.user.uid : null; }
       api.db = firebase.database();
     };
+    api.login = async () => {
+      const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt:"select_account" });
+      const r = await api.auth.signInWithPopup(p); api.user = r.user; api.uid = r.user.uid; return r.user;
+    };
+    api.logout = async () => { await api.auth.signOut(); api.user = null; api.uid = null; };
     api.on = (path, cb) => { const ref = api.db.ref(path); const h = s => cb(s.val()); ref.on("value", h, err => console.warn("읽기 실패", path, err && err.message)); return () => ref.off("value", h); };
     api.get = async p => (await api.db.ref(p).get()).val();
     api.set = (p, v) => api.db.ref(p).set(v);
@@ -327,10 +416,16 @@ const T = {
   maxStones: LS.get("max", 7),
   code: LS.get("code", null),
   room: null, roomLoaded:false, off:null,
-  autoClose: true, showStones: true, showQR: false,
+  autoClose: true, showStones: false, showQR: false, showSettings: false, showRules: false, video: LS.get("video", ""), needLogin: false, loginBusy: false,
   customEdit: LS.get("customEdit", true), view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
 };
 if(!T.layout) T.layout = genLayout(T.preset, T.n);
+function loadTeacherPrefs(){
+  T.preset = LS.get("preset", "pair3"); T.n = LS.get("n", 24); T.layout = LS.get("layout", null);
+  T.maxStones = LS.get("max", 7); T.code = LS.get("code", null); T.customEdit = LS.get("customEdit", true);
+  T.sound = LS.get("sound", true); T.video = LS.get("video", "");
+  if(!T.layout || !T.layout.cells) T.layout = genLayout(T.preset, T.n);
+}
 
 function saveSetup(){ if(T.preset === "custom") LS.set("customLayout", T.layout); LS.set("preset", T.preset); LS.set("n", T.n); LS.set("layout", T.layout); LS.set("max", T.maxStones); }
 function rs(){
@@ -578,33 +673,63 @@ function tSetup(){
   const hist = LS.get("history", []);
   const histHTML = hist.length ? `<table class="list"><tr><th>날짜</th><th>자리</th><th></th></tr>${hist.map((h,i) => `<tr><td>${new Date(h.date).toLocaleString("ko-KR",{dateStyle:"medium",timeStyle:"short"})}</td><td>${h.seats.length}자리</td><td style="text-align:right"><button class="soft" data-act="hist" data-v="${i}">보기·출력</button> <button class="ghost" data-act="histdel" data-v="${i}">지우기</button></td></tr>`).join("")}</table>` : '<div class="muted">아직 없어요. 경매로 자리를 정하면 여기에 남아요.</div>';
   return `
-  <div class="cols">
-    <div>
-      <div class="card"><h2>1. 자리 배치</h2>
-        <div class="row" style="margin-bottom:12px"><span>학생 수</span><input id="nIn" type="number" min="1" max="60" value="${T.n}" style="width:90px"><span class="muted">명</span></div>
-        <div class="seg" style="margin-bottom:14px">${segP}</div>
-        ${preview}
-        <div style="margin-top:10px">${warn}</div>
-      </div>
-    </div>
-    <div>
-      <div class="card"><h2>2. 아이들에게 줄 돌</h2>
-        <div class="seg">${segS}</div>
-      </div>
-      <div class="card"><h2>경매 규칙</h2>
-        <div class="rule">
-          자리가 하나 열리면 각자 돌을 몇 개 걸지 몰래 정해요.<br>
-          <b>가장 많이 건 사람이 아니라, 아무와도 겹치지 않은 숫자 중 가장 큰 수</b>를 건 사람이 낙찰!<br>
-          예) 5·5·4·4·4·3·2·2·1 → <b>3개</b> 건 사람이 낙찰<br>
-          건 돌은 낙찰되지 않아도 돌려받지 못해요. 0개는 쉬기.<br>
-          겹치지 않는 숫자가 없으면 유찰 → 마지막에 랜덤.<br>
-          여러 자리를 낙찰받으면 마지막에 하나만 고르고, 남은 자리는 랜덤으로 채워요.
-        </div>
-        <button class="wide" style="margin-top:14px" data-act="create" ${T.busy || diff < 0 ? "disabled" : ""}>${T.busy ? "방 만드는 중..." : "경매방 열기"}</button>
-      </div>
-      <div class="card"><h2>지난 자리표</h2>${histHTML}</div>
-    </div>
+  <div class="card"><h2>자리 배치</h2>
+    <div class="row" style="margin-bottom:12px"><span style="font-weight:700">학생 수</span><input id="nIn" type="number" min="1" max="60" value="${T.n}" style="width:90px"><span class="muted">명</span>
+      <span style="flex:1"></span><span class="muted">한 사람당 바둑돌 <b>${T.maxStones}개</b> · <a href="#" data-act="settings">설정에서 바꾸기</a></span></div>
+    <div class="seg" style="margin-bottom:14px">${segP}</div>
+    ${preview}
+    <div style="margin-top:10px">${warn}</div>
+  </div>
+  <div class="row">
+    <button class="ghost" style="padding:15px 22px;font-size:18px" data-act="rules">규칙 설명 보기</button>
+    <span style="flex:1"></span>
+    <button style="padding:15px 40px;font-size:20px" data-act="create" ${T.busy || diff < 0 ? "disabled" : ""}>${T.busy ? "방 만드는 중..." : "경매방 열기"}</button>
   </div>`;
+}
+function settingsHTML(){
+  if(!T.showSettings) return "";
+  const inRoom = !!(T.code && T.room);
+  const segS = [5,6,7,8,9,10].map(n => `<button class="${T.maxStones===n?"on":""}" data-act="stones" data-v="${n}" ${inRoom ? "disabled" : ""}>${n}개</button>`).join("");
+  const hist = LS.get("history", []);
+  const histHTML = hist.length ? `<table class="list"><tr><th>날짜</th><th>자리</th><th></th></tr>${hist.map((h,i) => `<tr><td>${new Date(h.date).toLocaleString("ko-KR",{dateStyle:"medium",timeStyle:"short"})}</td><td>${h.seats.length}자리</td><td style="text-align:right;white-space:nowrap"><button class="soft" data-act="hist" data-v="${i}">보기·출력</button> <button class="ghost" data-act="histdel" data-v="${i}">지우기</button></td></tr>`).join("")}</table>` : '<div class="muted">아직 없어요. 경매로 자리를 정하면 여기에 남아요.</div>';
+  const u = DB.user || {};
+  return `<div class="modalwrap noprint"><div class="modal">
+    <div class="row" style="margin-bottom:6px"><h2 style="margin:0;border:0;padding:0">설정</h2><span style="flex:1"></span><button class="ghost" data-act="settingsClose">닫기</button></div>
+    <p class="muted" style="margin-top:0">이 창은 프로젝터에 띄우지 않을 때 여세요. 설정은 ${DB.demo ? "이 브라우저에" : "선생님 계정에"} 저장돼요.</p>
+    <div class="card"><h2>아이들에게 줄 바둑돌</h2><div class="seg">${segS}</div>${inRoom ? '<p class="muted">방이 열려 있는 동안은 바꿀 수 없어요.</p>' : ""}</div>
+    <div class="card"><h2>규칙 설명</h2>
+      <p class="muted" style="margin-top:0">비워 두면 명당!에 들어 있는 설명 애니메이션을 보여 줘요. 유튜브 영상을 쓰려면 주소를 넣으세요.</p>
+      <div class="row" data-keep><input id="videoIn" placeholder="https://youtu.be/..." value="${esc(T.video)}" style="flex:1;min-width:220px" data-keep><button class="soft" data-act="videoSave">저장</button>${T.video ? '<button class="ghost" data-act="videoClear">비우기</button>' : ""}</div>
+      <div class="rule" style="margin-top:12px">
+        자리가 하나 열리면 각자 바둑돌을 몇 개 걸지 몰래 정해요.<br>
+        <b>가장 많이 건 사람이 아니라, 아무와도 겹치지 않은 숫자 중 가장 큰 수</b>를 건 사람이 낙찰!<br>
+        예) 5·5·4·4·4·3·2·2·1 → <b>3개</b> 건 사람이 낙찰 · 건 돌은 돌려받지 못해요 · 0개는 쉬기<br>
+        모두 겹치면 유찰 → 마지막에 룰렛 · 여러 자리를 낙찰받으면 하나만 고르기
+      </div>
+    </div>
+    <div class="card"><h2>소리</h2><label class="row"><input type="checkbox" data-act="sound" ${T.sound ? "checked" : ""}> 룰렛이 돌 때 소리 내기</label></div>
+    <div class="card"><h2>지난 자리표</h2>${histHTML}</div>
+    ${DB.demo ? "" : `<div class="card"><h2>계정</h2><div class="row"><span>${esc(u.displayName || "")} <span class="muted">${esc(u.email || "")}</span></span><span style="flex:1"></span><button class="ghost" data-act="logout" ${inRoom ? "disabled" : ""}>로그아웃</button></div></div>`}
+  </div></div>`;
+}
+function ytId(url){
+  const m = String(url || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : "";
+}
+function rulesHTML(){
+  if(!T.showRules) return "";
+  const id = ytId(T.video);
+  if(id) return `<div class="rulewrap noprint"><div class="rulebox"><iframe src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe><button class="ghost ruleclose" data-act="rulesClose">닫기</button></div></div>`;
+  return explainerHTML();
+}
+function loginHTML(){
+  return `<div class="wrap" style="max-width:560px"><div class="card center" style="margin-top:40px;padding:36px 28px">
+    <div style="width:120px;margin:0 auto 10px">${ICON}</div>
+    <div class="big">명당!</div><div class="muted" style="font-size:17px;margin-bottom:22px">교실 자리 정하기 · 바둑돌 경매와 룰렛</div>
+    <button class="wide soft" data-act="login" ${T.loginBusy ? "disabled" : ""}>${T.loginBusy ? "로그인하는 중..." : "구글 계정으로 시작하기"}</button>
+    <p class="muted" style="margin-top:16px">선생님만 로그인해요. 자리 배치와 지난 자리표가 계정에 저장돼서 어느 컴퓨터에서든 이어서 쓸 수 있어요. 아이들은 QR만 찍고 들어와요.</p>
+    ${T.loginErr ? `<p class="warnline">${esc(T.loginErr)}</p>` : ""}
+  </div></div>`;
 }
 function seatCellT(s, opts={}){
   const { cur } = rs();
@@ -635,6 +760,7 @@ function tLobby(){
       </div>
       <div class="card"><h2>준비되면</h2>
         <p class="muted">한 사람당 돌 ${meta.maxStones}개 · 자리 ${Object.keys(rs().seats).length}개</p>
+        <button class="wide ghost" style="margin-bottom:10px" data-act="rules">규칙 설명 보기</button>
         <button class="wide" data-act="start" ${list.length ? "" : "disabled"}>경매 시작</button>
       </div>
     </div></div>`;
@@ -665,6 +791,7 @@ function tAuction(){
         <p class="muted">왼쪽 자리판에서 자리를 누르면 그 자리가 열려요. 남은 자리 ${readyN}개</p>
         <button class="wide gold" data-act="random" ${readyN ? "" : "disabled"}>랜덤으로 자리 열기</button>
         <button class="wide ghost" style="margin-top:8px" data-act="tochoose">경매 끝내고 자리 고르기로</button>
+        <button class="ghost" style="margin-top:8px;width:100%" data-act="rules">규칙 설명 다시 보기</button>
       </div>`;
   }
   return `<div class="cols"><div class="card">${board}</div><div>${side}
@@ -752,8 +879,10 @@ function teacherHTML(){
   } else if(T.code && !T.roomLoaded){
     body = '<div class="card muted">방을 불러오는 중...</div>';
   } else body = tSetup();
-  return `${BAND}<div class="topbar noprint"><div class="top"><h1>${ICON}명당!</h1><span class="sp"></span>${right}</div></div><div class="wrap">${demo}${body}</div>
-    <div class="foot noprint">명당! ${VERSION} · 음악적체육인</div>`;
+  const brand = `<h1>${ICON}<span>명당!<small>교실 자리 정하기</small></span></h1>`;
+  if(T.needLogin) return `${BAND}<div class="topbar"><div class="top">${brand}</div></div>${loginHTML()}<div class="foot">명당! ${VERSION} · 음악적체육인</div>`;
+  return `${BAND}<div class="topbar noprint"><div class="top">${brand}<span class="sp"></span>${right}<button class="ghost" data-act="settings">설정</button></div></div><div class="wrap">${demo}${body}</div>
+    <div class="foot noprint">명당! ${VERSION} · 음악적체육인</div>${settingsHTML()}${rulesHTML()}`;
 }
 
 function onTeacherClick(e){
@@ -776,6 +905,17 @@ function onTeacherClick(e){
     case "fill": { L.cells = []; for(let r=0;r<L.rows && L.cells.length<T.n;r++) for(let c=0;c<L.cols && L.cells.length<T.n;c++) L.cells.push([r,c]); saveSetup(); render(); break; }
     case "clear": L.cells = []; saveSetup(); render(); break;
     case "create": createRoom(); break;
+    case "settings": e.preventDefault(); T.showSettings = true; render(); break;
+    case "settingsClose": T.showSettings = false; render(); break;
+    case "rules": T.showRules = true; render(); if(!ytId(T.video)) startExplainer(); break;
+    case "rulesClose": T.showRules = false; stopExplainer(); render(); break;
+    case "exReplay": startExplainer(); break;
+    case "exNext": exGo(EX.i + 1); break;
+    case "exPrev": exGo(EX.i - 1); break;
+    case "videoSave": { const el = document.getElementById("videoIn"); const v = (el && el.value || "").trim(); if(v && !ytId(v)){ alert("유튜브 주소를 알아보지 못했어요. 영상 주소를 그대로 붙여 넣어 주세요."); break; } T.video = v; LS.set("video", v); document.activeElement && document.activeElement.blur(); render(); break; }
+    case "videoClear": T.video = ""; LS.set("video", ""); render(); break;
+    case "login": doLogin(); break;
+    case "logout": if(confirm("로그아웃할까요?")){ DB.logout().then(() => { CLOUD.uid = null; CLOUD.cache = null; T.showSettings = false; T.needLogin = true; lastHTML = ""; render(); }); } break;
     case "kick": if(confirm("이 학생을 내보낼까요?")) roomUpdate({ ["students/"+v]:null }); break;
     case "lock": roomUpdate({ "meta/locked": !rs().meta.locked }); break;
     case "start": roomUpdate({ "meta/status":"auction" }); break;
@@ -793,7 +933,7 @@ function onTeacherClick(e){
     case "print": window.print(); break;
     case "swap": swapSeat(v); break;
     case "closeroom": closeRoom(); break;
-    case "hist": T.histView = LS.get("history", [])[+v]; T.swapSel = null; render(); break;
+    case "hist": T.histView = LS.get("history", [])[+v]; T.swapSel = null; T.showSettings = false; render(); break;
     case "histdel": if(confirm("이 자리표를 지울까요?")){ const h = LS.get("history", []); h.splice(+v,1); LS.set("history", h); render(); } break;
     case "back": T.histView = null; T.swapSel = null; render(); break;
   }
@@ -923,9 +1063,64 @@ function onStudentClick(e){
   if(act === "choose") DB.set("rooms/" + ROOM + "/choice/" + DB.uid, v).catch(() => { S.err = "고르지 못했어요."; render(); });
 }
 
+
+/* ───────── 규칙 설명 애니메이션 ───────── */
+const EX = { i:0, p:0, timers:[] };
+const KIDS = ["서윤","지호","하준","민준","하은"];
+function exKid(name, opts={}){
+  const st = opts.stones || 0, gone = opts.gone || 0;
+  let stones = ""; for(let i=0;i<st;i++) stones += `<span class="stone ${i >= st - gone ? "gone" : ""}"></span>`;
+  const bet = opts.bet != null ? `<div class="bet ${opts.k || ""} ${opts.cls || ""}">${opts.bet}</div>` : "";
+  return `<div class="kid ${opts.kc || ""} ${opts.cls || ""}"><div class="av">${name[0]}</div><div class="kn">${name}</div>${st ? `<div class="stones">${stones}</div>` : ""}${bet}${opts.stamp ? `<div class="kstamp k3">낙찰!</div>` : ""}</div>`;
+}
+const SCENES = [
+  { d:[300,1200,2600], h:() => `<div class="exc"><div class="exicon k1">${ICON}</div><div class="extitle k1">명당! 자리 경매</div><div class="exsub k2">규칙을 알아볼까요?</div></div>` },
+  { d:[300,1300,3600], h:() => `<div class="exh">모두 똑같은 개수의 바둑돌을 받아요</div><div class="kids k1">${KIDS.map(n => exKid(n, { stones:5 })).join("")}</div><div class="excap k2">예) 한 사람당 바둑돌 5개</div>` },
+  { d:[300,1500,2200,3600], h:() => `<div class="exh">자리가 하나 열리면</div><div class="exseat k1">9번 자리</div><div class="excap k2">각자 몇 개를 걸지 <b>몰래</b> 정해요</div><div class="kids k2">${KIDS.map(n => exKid(n, { bet:"?" })).join("")}</div><div class="excap k3">0개를 내면 이번 자리는 쉬어요</div>` },
+  { d:[300,1600,2600,4800], h:() => `<div class="exh">숫자를 한꺼번에 공개!</div><div class="kids">${KIDS.map((n,i) => exKid(n, { bet:[5,5,4,4,3][i], k:"k1", cls: i < 4 ? "dup" : "win", stamp: i === 4 })).join("")}</div><div class="excap k2">같은 숫자를 낸 사람끼리는 <b>탈락</b>!</div><div class="excap k3">겹치지 않은 숫자 중 가장 큰 수 <b>3개</b> → 하은이가 낙찰!</div>` },
+  { d:[300,1500,2000,3600], h:() => `<div class="exh">건 돌은 돌려받지 못해요</div><div class="kids">${exKid("하은", { stones:5, gone:3, kc:"big" })}</div><div class="excap k2">낙찰받아도, 받지 못해도 건 돌은 사라져요</div><div class="excap k3">그러니 언제 많이 걸지 <b>작전</b>이 중요해요!</div>` },
+  { d:[300,1500,2400,4200], h:() => `<div class="exh">모두 겹치면?</div><div class="kids">${KIDS.slice(0,4).map((n,i) => exKid(n, { bet:[2,2,1,1][i], k:"k1", cls:"dup" })).join("")}</div><div class="excap k2">혼자 낸 숫자가 없으면 <b>유찰</b>!</div><div class="exroll k3"><div class="rollbox"><div class="rollnames">${["지호","민준","서윤","하준","하은","지호"].map(n => `<div>${n}</div>`).join("")}</div></div><div class="excap">유찰된 자리와 남은 자리는 마지막에 <b>룰렛</b>으로 주인을 뽑아요</div></div>` },
+  { d:[300,1500,1600,4200], h:() => `<div class="exh">자리를 여러 개 낙찰받으면</div><div class="exchoose k1"><div class="chs">4번</div><div class="chs pick">11번</div></div><div class="excap k2">마지막에 <b>하나만</b> 골라 앉아요</div><div class="exend k3">작전을 잘 세워 나만의 <b>명당</b>을 차지해요!</div>` }
+];
+function exClear(){ EX.timers.forEach(clearTimeout); EX.timers = []; }
+function exSetPhase(p){ EX.p = p; const el = document.getElementById("exStage"); if(el) el.className = "ex p" + p; }
+function exGo(i){
+  exClear();
+  i = Math.max(0, Math.min(SCENES.length - 1, i));
+  EX.i = i; EX.p = 0; render();
+  const d = SCENES[i].d; let t = 0;
+  for(let p=1; p<d.length; p++){ t += d[p-1]; EX.timers.push(setTimeout(() => exSetPhase(p), t)); }
+  t += d[d.length-1];
+  if(i < SCENES.length - 1) EX.timers.push(setTimeout(() => exGo(i + 1), t));
+}
+function startExplainer(){ exGo(0); }
+function stopExplainer(){ exClear(); }
+function explainerHTML(){
+  const sc = Math.max(0.4, Math.min(window.innerWidth * 0.94 / 1000, (window.innerHeight * 0.94 - 70) / 600));
+  const dots = SCENES.map((_, i) => `<span class="${i === EX.i ? "on" : ""}"></span>`).join("");
+  return `<div class="rulewrap noprint"><div style="width:${1000*sc}px;height:${600*sc}px"><div class="exframe" style="transform:scale(${sc})"><div id="exStage" class="ex p${EX.p}" data-scene="${EX.i}">${SCENES[EX.i].h()}</div></div></div>
+    <div class="exbar"><button class="ghost" data-act="exPrev" ${EX.i ? "" : "disabled"}>이전</button><div class="exdots">${dots}</div><button class="ghost" data-act="exNext" ${EX.i < SCENES.length - 1 ? "" : "disabled"}>다음</button><button class="soft" data-act="exReplay">처음부터</button><button data-act="rulesClose">닫기</button></div></div>`;
+}
+
 /* ───────── 시작 ───────── */
+async function startTeacher(){
+  try{ await loadCloudPrefs(DB.uid); }
+  catch(e){ T.needLogin = true; T.loginErr = "계정 저장소를 읽지 못했어요. 파이어베이스 규칙에 users 항목이 들어갔는지 확인해 주세요."; render(); return; }
+  loadTeacherPrefs(); T.needLogin = false; lastHTML = "";
+  if(T.code) subscribeRoom();
+  render();
+}
+async function doLogin(){
+  T.loginBusy = true; T.loginErr = ""; render();
+  try{ await DB.login(); await startTeacher(); }
+  catch(e){ T.loginErr = (e && e.code === "auth/popup-blocked") ? "팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요." : (e && e.code === "auth/operation-not-allowed") ? "파이어베이스에서 Google 로그인이 꺼져 있어요." : "로그인하지 못했어요. 다시 눌러 주세요."; }
+  T.loginBusy = false; render();
+}
 let lastHTML = "", raf = 0;
+document.addEventListener("focusout", () => setTimeout(render, 0));
 function render(){
+  const ae = document.activeElement;
+  if(ae && ae.closest && ae.closest("[data-keep]")) return;
   if(raf) return;
   raf = requestAnimationFrame(() => {
     raf = 0;
@@ -944,7 +1139,9 @@ function render(){
   } else {
     $app.addEventListener("click", onTeacherClick);
     $app.addEventListener("change", onTeacherChange);
-    if(T.code) subscribeRoom();
+    if(DB.demo) { if(T.code) subscribeRoom(); }
+    else if(!DB.user) T.needLogin = true;
+    else await startTeacher();
   }
   render();
 })();
