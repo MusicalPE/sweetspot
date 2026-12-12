@@ -79,6 +79,7 @@ input,select{font:inherit;padding:10px 12px;border:2px solid var(--border-strong
 .seat.q{background:var(--seat-q-bg);border:2.5px dashed var(--seat-q-border)}
 .seat.q .nm{font-family:var(--font-display);font-size:28px;color:var(--obang-cheong)}
 .seat.drawn{background:var(--seat-drawn-bg);border:3px solid var(--seat-drawn-border);box-shadow:0 0 0 4px rgba(224,168,46,.45)}
+.seat.pop{animation:pop .6s ease;box-shadow:0 0 0 4px rgba(200,69,46,.3)}
 .seat.lucky{background:var(--obang-hwang-tint);border:2px solid var(--obang-hwang)}
 .seat.lucky .st{color:#8A5B00}
 .seat.mine{background:var(--seat-mine-bg);border:3px solid var(--seat-mine-border);color:#FAF6EC}
@@ -257,7 +258,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.1.1";
+const VERSION = "2.2.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -990,7 +991,7 @@ function draftFromSlot(ctx, slot){
   const S = ctx.seats.length;
   const seats = ctx.seats.map((s, i) => { const st = slot[i] >= 0 ? ctx.studs[slot[i]] : null; return { ...s, sid: st ? st.key : "", no: st ? st.no : null, name: st ? st.name : "", sex: st ? st.sex : "", by:"cond" }; });
   const unseated = slot.slice(S).filter(x => x >= 0).map(x => ctx.studs[x].no + "번");
-  return { seats, rows:T.layout.rows, cols:T.layout.cols, unseated, ctx };
+  return { seats, rows:T.layout.rows, cols:T.layout.cols, unseated, ctx, shown:new Set(), last:null };
 }
 function draftReport(D){
   const ctx = D.ctx, idx = {}; ctx.studs.forEach((s, i) => idx[s.key] = i);
@@ -1008,9 +1009,10 @@ function tDraft(){
   if(rep.rep) items.push(`바로 전 회차 짝이 다시 짝이 된 곳이 ${rep.rep}곳 있어요`);
   if(rep.sexBad) items.push(`원하는 성별 짝이 안 된 곳이 ${rep.sexBad}곳 있어요`);
   const ok = !items.length;
-  const revealing = T.revealN != null;
+  const hidden = D.seats.filter(s => s.name && !D.shown.has(s.id)).length;
   const board = boardHTML({ rows:D.rows, cols:D.cols, flip:T.view === "teacher", seats:D.seats, cell:s => {
-    if(revealing && s.n > T.revealN) return `<div class="seat q"><div class="no">${s.n}번</div><div class="nm">?</div></div>`;
+    if(s.name && !D.shown.has(s.id)) return `<div class="seat q click" data-act="dreveal" data-v="${s.id}"><div class="no">${s.n}번</div><div class="nm">?</div></div>`;
+    if(s.name && D.last === s.id) return `<div class="seat sold pop click" draggable="true" data-dnd="draft" data-act="dswap" data-v="${s.id}"><div class="no">${s.n}번</div><div class="nm">${esc(s.name)}</div></div>`;
     const cls = "seat" + (s.name ? " g" + s.g : " empty") + (T.swapSel === s.id ? " sel" : "") + " click";
     return `<div class="${cls}" draggable="true" data-dnd="draft" data-act="dswap" data-v="${s.id}"><div class="no">${s.n}번</div><div class="nm">${esc(s.name) || "&nbsp;"}</div></div>`;
   }});
@@ -1020,24 +1022,34 @@ function tDraft(){
       <div class="seg"><button class="${T.view==="student"?"on":""}" data-act="view" data-v="student">학생 시점</button><button class="${T.view==="teacher"?"on":""}" data-act="view" data-v="teacher">교사 시점</button></div>
     </div>
     ${board}
-    <p class="muted">이름을 끌어서 다른 자리에 놓거나, 두 자리를 차례로 누르면 서로 바뀌어요.${D.unseated.length ? ` <span class="warnline">자리가 모자라 못 앉은 학생: ${D.unseated.map(x => esc(dn(x))).join(", ")}</span>` : ""}</p>
+    <p class="muted">${hidden ? `물음표 자리를 누르면 그 자리에 앉을 친구가 공개돼요. 아직 ${hidden}자리가 남았어요.` : "이름을 끌어서 다른 자리에 놓거나, 두 자리를 차례로 누르면 서로 바뀌어요."}${D.unseated.length ? ` <span class="warnline">자리가 모자라 못 앉은 학생: ${D.unseated.map(x => esc(dn(x))).join(", ")}</span>` : ""}</p>
   </div>
   <div class="card noprint">
     <div class="row"><span class="muted">${ok ? "확인 끝" : "선생님 확인 " + items.length}</span>${ok ? "" : `<button class="ghost" data-act="draftDetail">${T.draftDetail ? "숨기기" : "보기"}</button>`}</div>${!ok && T.draftDetail ? `<ul class="muted">${items.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
     <div class="row" style="margin-top:12px">
       <button class="ghost" data-act="draftBack">돌아가기</button>
       <button class="ghost" data-act="draftAgain">다시 섞기</button>
-      <button class="gold" data-act="draftReveal">한 자리씩 공개하기</button>
+      ${hidden ? `<button class="gold" data-act="draftReveal" ${T.revealTimer ? "disabled" : ""}>차례로 공개하기</button><button class="soft" data-act="draftRevealAll">한 번에 공개</button>` : ""}
       <span style="flex:1"></span>
       <button data-act="draftSave">이대로 확정 (${(LS.get("history", []).reduce((m, h, i, a) => Math.max(m, roundOf(h, i, a)), 0)) + 1}차 기록)</button>
     </div>
   </div>`;
 }
-function startReveal(){
-  clearInterval(T.revealTimer); T.revealN = 0; T.swapSel = null; render();
-  const total = T.draft.seats.length;
-  T.revealTimer = setInterval(() => { T.revealN++; beep(600 + (T.revealN % 3) * 80, 0.05); render(); if(T.revealN >= total){ clearInterval(T.revealTimer); T.revealN = null; beep(880, 0.3, 0.12); render(); } }, 220);
+function revealSeat(id){
+  const D = T.draft; if(!D || D.shown.has(id)) return;
+  D.shown.add(id); D.last = id; beep(880, 0.25, 0.1); render();
 }
+function startReveal(){
+  stopReveal(); T.swapSel = null;
+  const order = T.draft.seats.filter(s => s.name && !T.draft.shown.has(s.id)).map(s => s.id);
+  let i = 0;
+  T.revealTimer = setInterval(() => {
+    if(!T.draft || i >= order.length){ stopReveal(); render(); return; }
+    T.draft.shown.add(order[i]); T.draft.last = order[i]; beep(600 + (i % 3) * 80, 0.06); i++; render();
+  }, 450);
+  render();
+}
+function stopReveal(){ clearInterval(T.revealTimer); T.revealTimer = null; }
 function swapIn(list, aId, bId, keys){
   const a = list.find(s => s.id === aId), b = list.find(s => s.id === bId); if(!a || !b || a === b) return null;
   for(const k of keys){ const t = a[k]; a[k] = b[k]; b[k] = t; }
@@ -1333,12 +1345,14 @@ function onTeacherClick(e){
     case "condAdd": { const a = document.getElementById(v + "A").value, b = document.getElementById(v + "B").value, sc = document.getElementById(v + "S").value; if(a === b){ alert("서로 다른 두 친구를 골라 주세요."); break; } const other = v === "avoid" ? "together" : "avoid"; if(T.cond[other].some(x => (x.a===a&&x.b===b)||(x.a===b&&x.b===a))){ alert("반대 조건에 이미 들어 있는 두 친구예요."); break; } if(!T.cond[v].some(x => (x.a===a&&x.b===b)||(x.a===b&&x.b===a))) T.cond[v].push({ a, b, scope:sc }); LS.set("cond", T.cond); render(); break; }
     case "condDel": { const [k, i] = v.split(","); T.cond[k].splice(+i, 1); LS.set("cond", T.cond); render(); break; }
     case "plan": { if(T.preset === "custom" && T.customEdit){ T.layout = trimLayout(T.layout); T.customEdit = false; LS.set("customEdit", false); saveSetup(); } T.draft = planSeats(); T.draftDetail = false; T.swapSel = null; render(); break; }
-    case "draftAgain": T.draft = planSeats(); T.swapSel = null; render(); break;
-    case "draftBack": clearInterval(T.revealTimer); T.revealN = null; T.draft = null; T.swapSel = null; render(); break;
+    case "draftAgain": stopReveal(); T.draft = planSeats(); T.swapSel = null; render(); break;
+    case "draftBack": stopReveal(); T.draft = null; T.swapSel = null; render(); break;
     case "draftDetail": T.draftDetail = !T.draftDetail; render(); break;
     case "draftReveal": startReveal(); break;
-    case "dswap": { if(T.revealN != null) break; if(!T.swapSel){ T.swapSel = v; render(); break; } if(T.swapSel !== v) swapIn(T.draft.seats, T.swapSel, v, ["sid","no","name","sex"]); T.swapSel = null; render(); break; }
-    case "draftSave": { clearInterval(T.revealTimer); T.revealN = null; const D = T.draft; const rec = { id:"h" + Date.now(), date:new Date().toISOString(), method:"cond", rows:D.rows, cols:D.cols, unseated:D.unseated, seats:D.seats.map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, rot:s.rot || 0, grp:s.grp || 0, no:s.no != null ? s.no : null, name:s.no != null ? s.no + "번" : "", by:s.no != null ? "cond" : "" })) }; saveHistory(rec); T.draft = null; T.histView = rec; T.swapSel = null; render(); break; }
+    case "draftRevealAll": stopReveal(); T.draft.seats.forEach(s => { if(s.name) T.draft.shown.add(s.id); }); T.draft.last = null; beep(880, 0.35, 0.12); render(); break;
+    case "dreveal": if(!T.revealTimer) revealSeat(v); break;
+    case "dswap": { if(T.revealTimer) break; if(!T.swapSel){ T.swapSel = v; render(); break; } if(T.swapSel !== v) swapIn(T.draft.seats, T.swapSel, v, ["sid","no","name","sex"]); T.swapSel = null; render(); break; }
+    case "draftSave": { stopReveal(); const D = T.draft; if(D.seats.some(s => s.name && !D.shown.has(s.id)) && !confirm("아직 공개하지 않은 자리가 있어요. 그래도 확정할까요?")) break; const rec = { id:"h" + Date.now(), date:new Date().toISOString(), method:"cond", rows:D.rows, cols:D.cols, unseated:D.unseated, seats:D.seats.map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, rot:s.rot || 0, grp:s.grp || 0, no:s.no != null ? s.no : null, name:s.no != null ? s.no + "번" : "", by:s.no != null ? "cond" : "" })) }; saveHistory(rec); T.draft = null; T.histView = rec; T.swapSel = null; render(); break; }
     case "dim": { const [k, d] = v.split(","); L[k] = Math.max(1, Math.min(14, L[k] + (+d))); L.cells = L.cells.filter(x => x[0] < L.rows && x[1] < L.cols); saveSetup(); render(); break; }
     case "fill": { L.rot = {}; L.grp = {}; L.cells = []; for(let r=0;r<L.rows && L.cells.length<T.n;r++) for(let c=0;c<L.cols && L.cells.length<T.n;c++) L.cells.push([r,c]); saveSetup(); render(); break; }
     case "clear": L.cells = []; L.rot = {}; L.grp = {}; T.gsel = new Set(); saveSetup(); render(); break;
