@@ -62,7 +62,8 @@ input,select{font:inherit;padding:10px 12px;border:2px solid var(--border-strong
 .gap{min-height:10px}
 .seat{position:relative;min-height:78px;padding:8px 10px;border-radius:var(--radius-md);background:var(--seat-ready-bg);border:2px solid var(--seat-ready-border);color:var(--ink-primary);display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;overflow:hidden}
 .seat.g1{background:#EEF5F2}.seat.g2{background:#FAF4E3}.seat.g3{background:#F8ECE9}
-.seat .no{font-size:14px;font-weight:700;color:var(--ink-secondary);text-align:left}
+.seat .no{font-size:14px;font-weight:700;color:var(--ink-secondary);text-align:left;white-space:nowrap}
+.dense .seat{padding:6px 5px;min-height:68px}.dense .seat .no{font-size:12px}.dense .seat .nm{font-size:16px}.dense .seat .st{font-size:11px}.dense .grid{gap:6px}
 .seat .nm{font-size:20px;font-weight:900;text-align:center;letter-spacing:-.02em;word-break:keep-all;line-height:1.15}
 .seat .st{font-size:13px;font-weight:700;text-align:center;min-height:2px}
 .seat .st:empty{display:none}
@@ -183,7 +184,7 @@ table.list th{background:var(--bg-hanji-deep);font-weight:800}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
 const $app = document.getElementById("app");
@@ -259,11 +260,13 @@ function boardHTML({ rows, cols, seats, cell, flip=false, cls="" }){
   if(flip){ rIdx.reverse(); cIdx.reverse(); tmpl = tmpl.slice().reverse(); }
   const grp = []; let g = 0, prevSeat = false;
   for(let c=0;c<cols;c++){ if(colHas[c]){ if(!prevSeat && c > 0 && grp.length) g++; grp[c] = g; prevSeat = true; } else prevSeat = false; }
+  if(g === 0) for(let c=0;c<cols;c++) grp[c] = Math.min(2, Math.floor(c * 3 / cols));
   let out = "";
   rIdx.forEach(r => cIdx.forEach(c => { const s = map[r + "," + c]; out += s ? cell({ ...s, g:(grp[c] || 0) % 3 + 1 }) : '<div class="gap"></div>'; }));
   const front = '<div class="front">칠판 (앞)</div>';
   const grid = `<div class="grid" style="grid-template-columns:${tmpl.join(" ")}">${out}</div>`;
-  return `<div class="board ${cls}">${flip ? grid + front : front + grid}</div>`;
+  const dense = colHas.filter(Boolean).length > 8 ? " dense" : "";
+  return `<div class="board ${cls}${dense}">${flip ? grid + front : front + grid}</div>`;
 }
 function stonesHTML(left, max){
   let s = ""; for(let i=0;i<max;i++) s += `<span class="stone${i < left ? "" : " used"}"></span>`;
@@ -307,6 +310,12 @@ function genLayout(presetId, n){
   for(let r=0; r<rows && cells.length<n; r++) for(const c of seatCols){ if(cells.length < n) cells.push([r, c]); }
   return { rows, cols, cells };
 }
+function trimLayout(L){
+  if(!L.cells.length) return L;
+  const rs = L.cells.map(x => x[0]), cs = L.cells.map(x => x[1]);
+  const r0 = Math.min(...rs), c0 = Math.min(...cs);
+  return { rows: Math.max(...rs) - r0 + 1, cols: Math.max(...cs) - c0 + 1, cells: L.cells.map(([r,c]) => [r - r0, c - c0]) };
+}
 function layoutSeats(L){
   return L.cells.slice().sort((a,b) => a[0]-b[0] || a[1]-b[1]).map((rc, i) => ({ id:"s"+(i+1), n:i+1, r:rc[0], c:rc[1] }));
 }
@@ -319,11 +328,11 @@ const T = {
   code: LS.get("code", null),
   room: null, roomLoaded:false, off:null,
   autoClose: true, showStones: true, showQR: false,
-  view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
+  customEdit: LS.get("customEdit", true), view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
 };
 if(!T.layout) T.layout = genLayout(T.preset, T.n);
 
-function saveSetup(){ LS.set("preset", T.preset); LS.set("n", T.n); LS.set("layout", T.layout); LS.set("max", T.maxStones); }
+function saveSetup(){ if(T.preset === "custom") LS.set("customLayout", T.layout); LS.set("preset", T.preset); LS.set("n", T.n); LS.set("layout", T.layout); LS.set("max", T.maxStones); }
 function rs(){
   const r = T.room || {};
   return { meta:r.meta||{}, seats:r.seats||{}, cur:r.current||{}, students:r.students||{}, ledger:r.ledger||{},
@@ -348,17 +357,20 @@ function leaveRoomLocal(){ if(T.off) T.off(); T.off = null; T.code = null; T.roo
 async function createRoom(){
   if(T.busy) return; T.busy = true; render();
   try{
+    if(T.preset === "custom"){ T.layout = trimLayout(T.layout); T.customEdit = false; LS.set("customEdit", false); saveSetup(); }
     const seats = layoutSeats(T.layout);
     if(!seats.length){ alert("자리가 하나도 없어요."); return; }
     let code = "";
-    for(let i=0;i<20;i++){ const c = String(1000 + rand(9000)); const ex = await DB.get("rooms/" + c + "/meta"); if(!ex){ code = c; break; } }
+    const slow = (p, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), 12000))]);
+    const NOCONN = "데이터베이스에 연결하지 못했어요. 파이어베이스 Realtime Database가 만들어져 있는지, config.js 의 databaseURL 주소가 데이터베이스 화면 맨 위 주소와 같은지 확인해 주세요.";
+    for(let i=0;i<20;i++){ const c = String(1000 + rand(9000)); const ex = await slow(DB.get("rooms/" + c + "/meta"), NOCONN); if(!ex){ code = c; break; } }
     if(!code) throw new Error("방 번호를 만들지 못했어요. 다시 눌러 주세요.");
     const seatObj = {}; seats.forEach(s => seatObj[s.id] = { n:s.n, r:s.r, c:s.c, st:"ready" });
-    await DB.set("rooms/" + code, {
+    await slow(DB.set("rooms/" + code, {
       meta:{ teacher:DB.uid, status:"lobby", maxStones:T.maxStones, rows:T.layout.rows, cols:T.layout.cols, round:0, locked:false, created:Date.now(), v:VERSION },
       seats: seatObj,
       current:{ key:"", seat:"", open:false }
-    });
+    }), "방을 만들지 못했어요. 파이어베이스 규칙을 붙여 넣고 '게시'했는지 확인해 주세요.");
     T.code = code; LS.set("code", code); T.result = null; T.swapSel = null; T.view = "student";
     subscribeRoom();
   }catch(e){ alert(e.message || e); }
@@ -543,7 +555,7 @@ function tSetup(){
   const segP = PRESETS.map(p => `<button class="${T.preset===p.id?"on":""}" data-act="preset" data-v="${p.id}">${p.label}</button>`).join("");
   const segS = [5,6,7,8,9,10].map(n => `<button class="${T.maxStones===n?"on":""}" data-act="stones" data-v="${n}">${n}개</button>`).join("");
   let preview;
-  if(custom){
+  if(custom && T.customEdit){
     const on = new Set(L.cells.map(rc => rc[0]+","+rc[1])); const num = {}; seats.forEach(s => num[s.r+","+s.c] = s.n);
     let cells = "";
     for(let r=0;r<L.rows;r++) for(let c=0;c<L.cols;c++){ const k = r+","+c; cells += `<div class="cell ${on.has(k)?"on":""}" data-act="toggle" data-v="${k}">${on.has(k)?num[k]:""}</div>`; }
@@ -553,7 +565,11 @@ function tSetup(){
         <span class="muted" style="margin-left:10px">가로 칸 수</span><button class="soft" data-act="dim" data-v="cols,-1">−</button><b>${L.cols}</b><button class="soft" data-act="dim" data-v="cols,1">+</button>
         <button class="ghost" data-act="fill">학생 수만큼 채우기</button><button class="ghost" data-act="clear">모두 지우기</button>
       </div>
-      <p class="muted">칸을 누르면 자리가 생기거나 없어져요. 빈 칸은 통로가 돼요. 번호는 앞줄 왼쪽부터 자동으로 붙어요.</p>`;
+      <p class="muted">칸을 누르면 자리가 생기거나 없어져요. 빈 칸은 통로가 돼요. 번호는 앞줄 왼쪽부터 자동으로 붙어요.</p>
+      <button class="wide soft" data-act="lockLayout" ${seats.length ? "" : "disabled"}>배치 확정하기</button>`;
+  } else if(custom){
+    preview = boardHTML({ rows:L.rows, cols:L.cols, seats, cell:s => `<div class="seat g${s.g}"><div class="no">${s.n}번</div><div class="nm">&nbsp;</div></div>` })
+      + `<div class="row" style="margin-top:12px"><button class="ghost" data-act="editLayout">배치 다시 고치기</button><span class="muted">직접 만든 배치예요. 이 모습으로 경매방이 열려요.</span></div>`;
   } else {
     preview = boardHTML({ rows:L.rows, cols:L.cols, seats, cell:s => `<div class="seat g${s.g}"><div class="no">${s.n}번</div><div class="nm">&nbsp;</div></div>` });
   }
@@ -745,7 +761,15 @@ function onTeacherClick(e){
   const act = el.dataset.act, v = el.dataset.v;
   const L = T.layout;
   switch(act){
-    case "preset": T.preset = v; if(v !== "custom") T.layout = genLayout(v, T.n); saveSetup(); render(); break;
+    case "preset": {
+      if(T.preset === "custom") LS.set("customLayout", T.layout);
+      T.preset = v;
+      if(v !== "custom") T.layout = genLayout(v, T.n);
+      else { const saved = LS.get("customLayout", null); if(saved && saved.cells){ T.layout = saved; } else { T.layout = JSON.parse(JSON.stringify(T.layout)); T.customEdit = true; } }
+      LS.set("customEdit", T.customEdit); saveSetup(); render(); break;
+    }
+    case "lockLayout": T.layout = trimLayout(T.layout); T.customEdit = false; LS.set("customEdit", false); saveSetup(); render(); break;
+    case "editLayout": T.customEdit = true; LS.set("customEdit", true); render(); break;
     case "stones": T.maxStones = +v; saveSetup(); render(); break;
     case "toggle": { const [r,c] = v.split(",").map(Number); const i = L.cells.findIndex(x => x[0]===r && x[1]===c); if(i >= 0) L.cells.splice(i,1); else L.cells.push([r,c]); saveSetup(); render(); break; }
     case "dim": { const [k, d] = v.split(","); L[k] = Math.max(1, Math.min(14, L[k] + (+d))); L.cells = L.cells.filter(x => x[0] < L.rows && x[1] < L.cols); saveSetup(); render(); break; }

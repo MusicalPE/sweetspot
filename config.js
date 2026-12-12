@@ -4,7 +4,7 @@
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyCdHiRFmpidPfu9fHaOxd9KdKAPigxONhc",
   authDomain: "myeong-dang.firebaseapp.com",
-  databaseURL: "https://myeong-dang-default-rtdb.firebaseio.com",
+  databaseURL: "https://myeong-dang-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "myeong-dang",
   storageBucket: "myeong-dang.firebasestorage.app",
   messagingSenderId: "837313846264",
