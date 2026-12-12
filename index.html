@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>명당!</title>
+<meta name="description" content="바둑돌 경매와 룰렛으로 정하는 교실 자리 배치 · 명당! Sweet Spot">
+<meta property="og:type" content="website">
+<meta property="og:title" content="명당! Sweet Spot · 교실 자리 정하기">
+<meta property="og:description" content="아이들은 바둑돌을 걸어 명당을 차지하고, 남은 자리는 룰렛으로! 조건 맞춤 바로 배치와 출력까지">
+<meta property="og:image" content="https://musicalpe.github.io/sweetspot/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://musicalpe.github.io/sweetspot/">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -164,8 +173,8 @@ table.list th{background:var(--bg-hanji-deep);font-weight:800}
 
 
 /* 머리 · 설정 창 · 규칙 */
-.top h1 span{display:flex;flex-direction:column;line-height:1.05}
-.top h1 small{font-family:var(--font-sans);font-size:13px;font-weight:700;color:var(--ink-secondary);letter-spacing:0}
+.top h1 span{display:flex;align-items:center;gap:14px;line-height:1.1}
+.top h1 small{font-family:var(--font-sans);font-size:16px;font-weight:700;color:var(--ink-secondary);letter-spacing:0;padding-left:14px;border-left:2px solid var(--border-subtle)}
 .modalwrap{position:fixed;inset:0;background:rgba(30,26,22,.55);z-index:40;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:30px 14px}
 .modal{background:var(--bg-hanji);border:3px solid var(--border-strong);border-radius:var(--radius-lg);padding:22px;width:min(940px,100%)}
 .modal .card{margin-bottom:12px}
@@ -258,7 +267,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.2.0";
+const VERSION = "2.3.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -273,7 +282,7 @@ const rand = n => Math.floor(Math.random() * n);
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 /* 저장: 로그인한 선생님은 계정(파이어베이스)에, 아니면 이 브라우저에 */
 const CLOUD = { uid:null, cache:null, timers:{} };
-const LOCAL_KEYS = new Set(["roster", "cond"]);   // 아이들 이름·성별·관계는 이 컴퓨터에만
+const LOCAL_KEYS = new Set(["roster", "cond", "rel7942"]);   // 아이들 이름·성별·관계는 이 컴퓨터에만
 const lkey = k => "sa_" + (CLOUD.uid ? CLOUD.uid + "_" : "") + k;
 const LS = {
   get(k, d){
@@ -292,6 +301,7 @@ const LS = {
     try{ localStorage.setItem("sa_"+k, JSON.stringify(v)); }catch(e){}
   },
   del(k){
+    if(LOCAL_KEYS.has(k)){ try{ localStorage.removeItem(lkey(k)); }catch(e){} return; }
     if(CLOUD.cache){ delete CLOUD.cache[k]; DB.remove("users/" + CLOUD.uid + "/prefs/" + k).catch(() => {}); return; }
     try{ localStorage.removeItem("sa_"+k); }catch(e){}
   }
@@ -894,7 +904,30 @@ function tRecord(){
   </div>`;
 }
 /* ───────── 조건 배치 ───────── */
-function condDefault(){ return { prevPair:true, sex:"any", hist:true, avoid:[], together:[] }; }
+function condDefault(){ return { prevPair:true, sex:"any", hist:true, avoid:[], together:[], r7x:true, r7xScope:"group", r7o:"none", r7lonely:true }; }
+/* 7942(친구사이) 결과: 이름 없이 번호와 관계만 */
+function parse7942(text){
+  const lines = String(text || "").replace(/^\ufeff/, "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if(!lines.length || !/^7942-MYEONGDANG/.test(lines[0])) throw new Error("7942의 '명당!으로 보내기'로 만든 파일이 아니에요.");
+  const R = { title:(lines[0].split(",")[2] || "").trim(), rel:{}, bad:[], recv:{}, lonely:[], responded:0, nums:[], at:new Date().toISOString() };
+  const badKey = {};
+  const addBad = (a, b, t) => { const k = Math.min(a,b) + "|" + Math.max(a,b); if(!badKey[k]){ badKey[k] = 1; R.bad.push([a, b, t]); } };
+  for(const l of lines.slice(1)){
+    const p = l.split(",").map(x => x.trim());
+    if(p[0] === "R" && p.length >= 4){ const a = +p[1], b = +p[2], v = p[3]; R.rel[a + "|" + b] = v; if(v === "x") addBad(a, b, "x"); }
+    else if(p[0] === "C") addBad(+p[1], +p[2], "c");
+    else if(p[0] === "S") addBad(+p[1], +p[2], "s");
+    else if(p[0] === "N"){ const no = +p[1]; R.nums.push(no); R.recv[no] = +p[2] || 0; if(p[3] === "1") R.lonely.push(no); if(p[4] === "1") R.responded++; }
+  }
+  return R;
+}
+function rel7942Stats(R){
+  let mo = 0; const seen = {};
+  for(const k in R.rel){ const [a, b] = k.split("|").map(Number); if(a < b && R.rel[k] === "o" && R.rel[b + "|" + a] === "o") mo++; }
+  const rosterNos = new Set(T.roster.map(p => p.no));
+  const missing = R.nums.filter(n => !rosterNos.has(n));
+  return { mo, missing };
+}
 function tCond(){
   const R = T.roster, C = T.cond;
   if(!R.length) return `<div class="card"><h2>조건</h2><p class="muted">조건 배치는 명단이 있어야 쓸 수 있어요. '명단' 탭에서 먼저 넣어 주세요.</p><button class="soft" data-act="setTab" data-v="roster">명단 넣으러 가기</button></div>`;
@@ -912,9 +945,29 @@ function tCond(){
       <div class="seg">${[["any","상관없음"],["mixed","남녀 짝 위주"],["same","동성 짝 위주"]].map(([v,l]) => `<button class="${C.sex===v?"on":""}" data-act="condSex" data-v="${v}" ${!hasSex && v!=="any" ? "disabled" : ""}>${l}</button>`).join("")}</div>
       ${hasSex ? "" : '<span class="muted">명단에 성별을 넣으면 고를 수 있어요.</span>'}</div>
   </div>
+  ${r7Card()}
   <div class="card"><h2>꼭 떨어뜨릴 친구</h2><div class="chips">${list(C.avoid, "avoid")}</div>${adder("avoid")}</div>
   <div class="card"><h2>꼭 붙일 친구</h2><div class="chips">${list(C.together, "together")}</div>${adder("together")}
     <p class="muted">'모둠까지'는 같은 모둠(모둠을 묶지 않았다면 같은 분단)에 앉게 해요.</p></div>`;
+}
+function r7Card(){
+  const R = LS.get("rel7942", null), C = T.cond;
+  if(!R) return `<div class="card"><h2>7942 결과로 조건 채우기</h2>
+    <p class="muted" style="margin-top:0">7942(친구사이)의 '짝·모둠 추천' 탭에서 <b>명당!으로 보내기</b>를 눌러 받은 파일을 올리거나 글을 붙여 넣으세요. 이름 없이 번호와 관계만 들어 있어요.</p>
+    <div class="row"><label class="filebtn">7942 파일 올리기<input type="file" id="r7File" accept=".txt,.csv" hidden></label><button class="ghost" data-act="r7Paste">글 붙여넣기</button></div>
+    ${T.r7PasteOpen ? `<div data-keep style="margin-top:10px"><textarea id="r7In" data-keep rows="5" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:2px solid var(--border-strong)" placeholder="7942-MYEONGDANG,1,..."></textarea><button class="soft" style="margin-top:8px" data-act="r7Apply">넣기</button></div>` : ""}
+  </div>`;
+  const st = rel7942Stats(R);
+  return `<div class="card"><h2>7942 결과로 조건 채우기</h2>
+    <p class="muted" style="margin-top:0"><b>${esc(R.title || "7942 결과")}</b> · 응답 ${R.responded}명 · 함께 두면 안 되는 사이 ${R.bad.length}쌍 · 서로 ○ ${st.mo}쌍 · 받은 ○가 적은 친구 ${R.lonely.length}명</p>
+    ${st.missing.length ? `<p class="warnline">명당! 명단에 없는 번호가 있어요: ${st.missing.join(", ")}번. 두 앱의 번호를 맞춰 주세요.</p>` : ""}
+    <label class="row"><input type="checkbox" data-act="condFlag" data-v="r7x" ${C.r7x?"checked":""}> X·사이가 좋지 않은 친구·떼어 놓은 학생은 떨어뜨리기
+      <select data-act="r7sel" data-v="r7xScope"><option value="pair" ${C.r7xScope==="pair"?"selected":""}>짝만</option><option value="group" ${C.r7xScope==="group"?"selected":""}>모둠까지</option></select></label>
+    <div class="row" style="margin-top:10px"><span style="font-weight:700">서로 ○인 친구</span>
+      <div class="seg">${[["none","신경 쓰지 않기"],["together","가까이 붙이기"],["apart","짝은 떨어뜨리기"]].map(([v,l]) => `<button class="${C.r7o===v?"on":""}" data-act="r7o" data-v="${v}">${l}</button>`).join("")}</div></div>
+    <label class="row" style="margin-top:10px"><input type="checkbox" data-act="condFlag" data-v="r7lonely" ${C.r7lonely?"checked":""}> 받은 ○가 적은 친구는 그 친구에게 ○를 준 친구와 짝이나 모둠으로</label>
+    <div class="row" style="margin-top:10px"><label class="filebtn">새 결과로 바꾸기<input type="file" id="r7File" accept=".txt,.csv" hidden></label><button class="ghost" data-act="r7Clear">7942 결과 지우기</button></div>
+  </div>`;
 }
 function histKey(s){ if(s.no != null) return "#" + s.no; const m = String(s.name || "").match(/^(\d+)번$/); return m ? "#" + m[1] : null; }
 function buildPlanContext(){
@@ -939,7 +992,15 @@ function buildPlanContext(){
   }
   const cons = (arr, kind) => arr.filter(x => idx[x.a] != null && idx[x.b] != null && x.a !== x.b).map(x => ({ a:idx[x.a], b:idx[x.b], scope:x.scope, kind }));
   const tog = new Set(); T.cond.together.filter(x => x.scope === "pair").forEach(x => { tog.add(x.a + "|" + x.b); tog.add(x.b + "|" + x.a); });
-  return { seats, M, studs, prev, pf, pe, tog, cons:[...cons(T.cond.avoid, "avoid"), ...cons(T.cond.together, "together")] };
+  const R7 = LS.get("rel7942", null), C = T.cond;
+  const byNo = {}; studs.forEach((s, i) => byNo[s.no] = i);
+  const extra = [], mo = [], lonely = [];
+  if(R7){
+    if(C.r7x) R7.bad.forEach(([a, b]) => { if(byNo[a] != null && byNo[b] != null) extra.push({ a:byNo[a], b:byNo[b], scope:C.r7xScope, kind:"avoid", src:"7942" }); });
+    if(C.r7o !== "none") for(const k in R7.rel){ const [a, b] = k.split("|").map(Number); if(a < b && R7.rel[k] === "o" && R7.rel[b + "|" + a] === "o" && byNo[a] != null && byNo[b] != null) mo.push([byNo[a], byNo[b]]); }
+    if(C.r7lonely) R7.lonely.forEach(no => { if(byNo[no] == null) return; const fans = []; for(const k in R7.rel){ const [a, b] = k.split("|").map(Number); if(b === no && R7.rel[k] === "o" && byNo[a] != null) fans.push(byNo[a]); } if(fans.length) lonely.push({ i:byNo[no], fans }); });
+  }
+  return { seats, M, studs, prev, pf, pe, tog, mo, lonely, cons:[...cons(T.cond.avoid, "avoid"), ...cons(T.cond.together, "together"), ...extra] };
 }
 function planCost(ctx, slot, detail){
   const { seats, M, studs, prev, pf, pe, cons } = ctx, S = seats.length;
@@ -965,7 +1026,18 @@ function planCost(ctx, slot, detail){
     }
     if(slot[i] >= 0){ const k = studs[slot[i]].hkey; if(pf[k] != null) c += (pf[k] - 0.5) * (M.F[sid(i)] - 0.5) * 40 + (pe[k] - 0.5) * (M.E[sid(i)] - 0.5) * 24; }
   }
-  if(detail) return { cost:c, bad, rep, sexBad };
+  let moBad = 0, lonelyBad = 0;
+  const near = (pa, pb) => partnerIdx[pa] === pb || M.G[sid(pa)] === M.G[sid(pb)];
+  for(const [a, b] of ctx.mo){
+    const pa = pos[a], pb = pos[b]; if(pa < 0 || pb < 0) continue;
+    if(T.cond.r7o === "together" && !near(pa, pb)){ c += 20; moBad++; }
+    if(T.cond.r7o === "apart" && partnerIdx[pa] === pb){ c += 25; moBad++; }
+  }
+  for(const L of ctx.lonely){
+    const pl = pos[L.i]; if(pl < 0) continue;
+    if(!L.fans.some(f => pos[f] >= 0 && near(pl, pos[f]))){ c += 20; lonelyBad++; }
+  }
+  if(detail) return { cost:c, bad, rep, sexBad, moBad, lonelyBad };
   return c;
 }
 function planSeats(){
@@ -1005,9 +1077,11 @@ function tDraft(){
   const D = T.draft, rep = draftReport(D);
   const nm = i => esc(D.ctx.studs[i].name);
   const items = [];
-  rep.bad.forEach(k => items.push(`${nm(k.a)} · ${nm(k.b)} — ${k.kind === "avoid" ? "떨어뜨리기" : "붙이기"}(${k.scope === "group" ? "모둠까지" : "짝"})를 지키지 못했어요`));
+  rep.bad.forEach(k => items.push(`${nm(k.a)} · ${nm(k.b)} — ${k.src ? "7942 " : ""}${k.kind === "avoid" ? "떨어뜨리기" : "붙이기"}(${k.scope === "group" ? "모둠까지" : "짝"})를 지키지 못했어요`));
   if(rep.rep) items.push(`바로 전 회차 짝이 다시 짝이 된 곳이 ${rep.rep}곳 있어요`);
   if(rep.sexBad) items.push(`원하는 성별 짝이 안 된 곳이 ${rep.sexBad}곳 있어요`);
+  if(rep.moBad) items.push(T.cond.r7o === "together" ? `서로 ○인 친구가 떨어진 곳이 ${rep.moBad}곳 있어요` : `서로 ○인 친구가 짝이 된 곳이 ${rep.moBad}곳 있어요`);
+  if(rep.lonelyBad) items.push(`받은 ○가 적은 친구 곁에 ○를 준 친구가 없는 곳이 ${rep.lonelyBad}곳 있어요`);
   const ok = !items.length;
   const hidden = D.seats.filter(s => s.name && !D.shown.has(s.id)).length;
   const board = boardHTML({ rows:D.rows, cols:D.cols, flip:T.view === "teacher", seats:D.seats, cell:s => {
@@ -1341,6 +1415,10 @@ function onTeacherClick(e){
     case "rClear": if(confirm("명단을 모두 비울까요? 조건에 넣은 친구 관계도 함께 지워져요.")){ T.roster = []; T.cond.avoid = []; T.cond.together = []; LS.set("cond", T.cond); LS.set("roster", []); render(); } break;
     case "rAdd": { const no = T.roster.reduce((m, p) => Math.max(m, p.no), 0) + 1; T.roster.push({ id:rid(), no, name:"새 친구" + no, sex:"" }); saveRoster(); render(); break; }
     case "rdel": { const p = T.roster[+v]; if(p && confirm(p.name + " 학생을 명단에서 뺄까요?")){ T.roster.splice(+v, 1); T.cond.avoid = T.cond.avoid.filter(x => x.a !== p.id && x.b !== p.id); T.cond.together = T.cond.together.filter(x => x.a !== p.id && x.b !== p.id); LS.set("cond", T.cond); saveRoster(); render(); } break; }
+    case "r7Paste": T.r7PasteOpen = !T.r7PasteOpen; render(); break;
+    case "r7Apply": { const el = document.getElementById("r7In"); const txt = el ? el.value : ""; if(el) el.blur(); try{ LS.set("rel7942", parse7942(txt)); T.r7PasteOpen = false; render(); }catch(x){ alert(x.message); } break; }
+    case "r7Clear": if(confirm("불러온 7942 결과를 지울까요?")){ LS.del("rel7942"); render(); } break;
+    case "r7o": T.cond.r7o = v; LS.set("cond", T.cond); render(); break;
     case "condSex": T.cond.sex = v; LS.set("cond", T.cond); render(); break;
     case "condAdd": { const a = document.getElementById(v + "A").value, b = document.getElementById(v + "B").value, sc = document.getElementById(v + "S").value; if(a === b){ alert("서로 다른 두 친구를 골라 주세요."); break; } const other = v === "avoid" ? "together" : "avoid"; if(T.cond[other].some(x => (x.a===a&&x.b===b)||(x.a===b&&x.b===a))){ alert("반대 조건에 이미 들어 있는 두 친구예요."); break; } if(!T.cond[v].some(x => (x.a===a&&x.b===b)||(x.a===b&&x.b===a))) T.cond[v].push({ a, b, scope:sc }); LS.set("cond", T.cond); render(); break; }
     case "condDel": { const [k, i] = v.split(","); T.cond[k].splice(+i, 1); LS.set("cond", T.cond); render(); break; }
@@ -1394,6 +1472,8 @@ function onTeacherClick(e){
 function onTeacherChange(e){
   const rf = e.target.dataset && e.target.dataset.rf;
   if(rf){ const p = T.roster[+e.target.dataset.i]; if(p){ if(rf === "no") p.no = Math.max(1, Math.floor(+e.target.value) || p.no); else if(rf === "name") p.name = e.target.value.trim().slice(0, 12) || p.name; else p.sex = e.target.value; saveRoster(); } return; }
+  if(e.target.id === "r7File" && e.target.files && e.target.files[0]){ const f = e.target.files[0]; e.target.value = ""; f.text().then(t => { try{ LS.set("rel7942", parse7942(t)); render(); }catch(x){ alert(x.message); } }); return; }
+  if(e.target.dataset && e.target.dataset.act === "r7sel"){ T.cond[e.target.dataset.v] = e.target.value; LS.set("cond", T.cond); return; }
   if(e.target.id === "rFile" && e.target.files && e.target.files[0]){ rosterFile(e.target.files[0]); e.target.value = ""; return; }
   if(e.target.dataset && e.target.dataset.act === "condFlag"){ T.cond[e.target.dataset.v] = e.target.checked; LS.set("cond", T.cond); render(); return; }
   if(e.target.id === "nIn"){ T.n = Math.max(1, Math.min(60, Math.floor(+e.target.value || 1))); if(T.preset !== "custom") T.layout = genLayout(T.preset, T.n); saveSetup(); render(); }
