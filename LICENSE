@@ -8,3 +8,4 @@ Copyright (c) 2026 음악적체육인
 4. 이 프로그램은 있는 그대로 제공되며, 사용하며 생긴 문제에 대해 만든 사람은 책임지지 않습니다.
 
 포함된 qrcode.js 는 Kazuhiko Arase 의 QR Code Generator (MIT License) 입니다.
+포함된 xlsx.full.min.js 는 SheetJS Community Edition (Apache License 2.0) 입니다.
