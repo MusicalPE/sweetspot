@@ -1,12 +1,12 @@
 // 파이어베이스 설정
-// 파이어베이스 콘솔 > 프로젝트 설정 > 내 앱(웹) 에 나오는 값을 그대로 붙여 넣으세요.
-// apiKey 가 비어 있으면 "체험 모드"로 돌아갑니다(같은 컴퓨터의 창끼리만 연결).
+// databaseURL 은 Realtime Database 화면 맨 위에 보이는 주소와 같아야 해요.
+// (아시아 지역으로 만들었다면 https://myeong-dang-default-rtdb.asia-southeast1.firebasedatabase.app 처럼 바뀝니다)
 window.FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyCdHiRFmpidPfu9fHaOxd9KdKAPigxONhc",
+  authDomain: "myeong-dang.firebaseapp.com",
+  databaseURL: "https://myeong-dang-default-rtdb.firebaseio.com",
+  projectId: "myeong-dang",
+  storageBucket: "myeong-dang.firebasestorage.app",
+  messagingSenderId: "837313846264",
+  appId: "1:837313846264:web:5e4e783f54697509b4d40d"
 };
