@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>명당!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg-hanji:#F4EDDC; --bg-hanji-card:#FAF6EC; --bg-hanji-deep:#E8DEC6;
+  --ink-primary:#2B2622; --ink-secondary:#5C544B; --ink-muted:#8A8073;
+  --border-subtle:#D5C9B1; --border-strong:#2B2622;
+  --obang-cheong:#2E6F62; --obang-cheong-tint:#E4EFEA; --obang-jeok:#C8452E; --obang-jeok-tint:#F9E6E2;
+  --obang-hwang:#E0A82E; --obang-hwang-tint:#FDF3D7; --obang-baek:#FAF6EC; --obang-heuk:#2B2622;
+  --seat-ready-bg:#FAF6EC; --seat-ready-border:#C4B79E; --seat-open-bg:#FDF3D7; --seat-open-border:#D49317;
+  --seat-sold-bg:#F9E6E2; --seat-sold-border:#C8452E; --seat-failed-bg:#E3DDD0; --seat-failed-border:#9E9587;
+  --seat-q-bg:#F4EDDC; --seat-q-border:#2E6F62; --seat-drawn-bg:#E0A82E; --seat-drawn-border:#2B2622;
+  --seat-mine-bg:#2E6F62; --seat-mine-border:#1D4B42;
+  --stone-used-border:#A89E8E;
+  --radius-sm:6px; --radius-md:12px; --radius-lg:18px; --radius-pill:999px;
+  --font-display:'Gowun Batang',serif; --font-sans:'Pretendard Variable','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;
+  /* 예전 이름 호환 */
+  --ink:var(--ink-primary); --sub:var(--ink-secondary); --line:var(--border-subtle); --main:var(--obang-cheong); --main2:var(--obang-cheong-tint); --red:var(--obang-jeok);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background-color:var(--bg-hanji);background-image:radial-gradient(rgba(43,38,34,.035) 1px,transparent 0);background-size:16px 16px;color:var(--ink-primary);font-family:var(--font-sans);-webkit-text-size-adjust:100%;line-height:1.45}
+button{font:inherit;cursor:pointer;border-radius:var(--radius-md);padding:11px 18px;background:var(--obang-jeok);color:#fff;font-weight:700;border:2px solid #9A2E1B}
+button.ghost{background:var(--bg-hanji-card);color:var(--ink-primary);border-color:var(--border-strong)}
+button.soft{background:var(--obang-cheong);color:#fff;border-color:#1E4D44}
+button.gold{background:var(--obang-hwang);color:var(--ink-primary);border-color:#A87610}
+button.warn{background:var(--ink-primary);border-color:var(--ink-primary)}
+button:disabled{opacity:.4;cursor:default}
+input,select{font:inherit;padding:10px 12px;border:2px solid var(--border-strong);border-radius:var(--radius-md);background:#fff;color:var(--ink-primary);font-weight:700}
+.band{height:6px;display:grid;grid-template-columns:repeat(5,1fr)}
+.band i:nth-child(1){background:var(--obang-cheong)}.band i:nth-child(2){background:var(--obang-jeok)}.band i:nth-child(3){background:var(--obang-hwang)}.band i:nth-child(4){background:#fff}.band i:nth-child(5){background:var(--obang-heuk)}
+.topbar{background:var(--bg-hanji-card);border-bottom:2px solid var(--border-subtle)}
+.top{max-width:1360px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-family:var(--font-display);font-size:28px;margin:0;display:flex;align-items:center;gap:10px}
+.top h1 svg{width:40px;height:40px}
+.top .sp{flex:1}
+.wrap{max-width:1360px;margin:0 auto;padding:22px}
+.tag{display:inline-block;padding:6px 14px;border-radius:var(--radius-pill);background:var(--bg-hanji-deep);border:1.5px solid var(--border-subtle);color:var(--ink-primary);font-weight:700;font-size:15px}
+.demo{background:var(--obang-hwang-tint);color:#6b4a00;border:2px solid var(--obang-hwang);padding:10px 14px;border-radius:var(--radius-md);margin-bottom:16px;font-size:14px;line-height:1.5}
+.card{background:var(--bg-hanji-card);border:2px solid var(--border-subtle);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:16px}
+.card h2{font-family:var(--font-display);font-size:22px;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--border-subtle)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--bg-hanji);color:var(--ink-primary);border:2px solid var(--border-subtle);font-weight:700;padding:10px 14px}
+.seg button.on{background:var(--obang-cheong);color:#fff;border-color:#1D4B42}
+.muted{color:var(--ink-secondary);font-size:15px;line-height:1.55}
+.cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.warnline{color:var(--obang-jeok);font-weight:800;font-size:15px}
+.foot{background:var(--bg-hanji-card);border-top:1.5px solid var(--border-subtle);text-align:center;color:var(--ink-muted);font-size:13px;padding:10px 0;margin-top:10px}
+
+/* 자리판 */
+.board{display:flex;flex-direction:column;gap:14px}
+.front{align-self:center;width:62%;max-width:520px;background:var(--obang-cheong);color:#FAF6EC;border:4px solid #6E4F3A;border-radius:var(--radius-md);padding:9px 20px;text-align:center;font-size:18px;font-weight:800;letter-spacing:.08em}
+.grid{display:grid;gap:9px}
+.gap{min-height:10px}
+.seat{position:relative;min-height:78px;padding:8px 10px;border-radius:var(--radius-md);background:var(--seat-ready-bg);border:2px solid var(--seat-ready-border);color:var(--ink-primary);display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;overflow:hidden}
+.seat.g1{background:#EEF5F2}.seat.g2{background:#FAF4E3}.seat.g3{background:#F8ECE9}
+.seat .no{font-size:14px;font-weight:700;color:var(--ink-secondary);text-align:left}
+.seat .nm{font-size:20px;font-weight:900;text-align:center;letter-spacing:-.02em;word-break:keep-all;line-height:1.15}
+.seat .st{font-size:13px;font-weight:700;text-align:center;min-height:2px}
+.seat .st:empty{display:none}
+.seat.click{cursor:pointer}
+.seat.click:hover{border-color:var(--ink-primary)}
+.seat.open{background:var(--seat-open-bg);border:3px solid var(--seat-open-border);box-shadow:0 0 0 4px rgba(224,168,46,.35),0 6px 14px rgba(43,38,34,.15);transform:scale(1.03);z-index:2}
+.seat.open .no{color:#8A5B00}
+.seat.open .st{background:var(--obang-hwang);color:var(--ink-primary);border-radius:var(--radius-sm);padding:1px 6px;align-self:center}
+.seat.sold{background:var(--seat-sold-bg);border:2.5px solid var(--seat-sold-border)}
+.seat.sold .st{align-self:center;padding:0 8px;border:1.5px solid var(--obang-jeok);color:var(--obang-jeok);border-radius:4px;font-weight:800;background:#FFF9F8}
+.seat.failed{background:var(--seat-failed-bg);border:2px solid var(--seat-failed-border);color:var(--ink-muted)}
+.seat.failed .nm{color:#6E665B;font-size:18px}
+.seat.q{background:var(--seat-q-bg);border:2.5px dashed var(--seat-q-border)}
+.seat.q .nm{font-family:var(--font-display);font-size:28px;color:var(--obang-cheong)}
+.seat.drawn{background:var(--seat-drawn-bg);border:3px solid var(--seat-drawn-border);box-shadow:0 0 0 4px rgba(224,168,46,.45)}
+.seat.lucky{background:var(--obang-hwang-tint);border:2px solid var(--obang-hwang)}
+.seat.lucky .st{color:#8A5B00}
+.seat.mine{background:var(--seat-mine-bg);border:3px solid var(--seat-mine-border);color:#FAF6EC}
+.seat.mine .no{color:#CDE5DF}.seat.mine .nm{color:#fff}
+.seat.mine .st{background:var(--obang-hwang);color:var(--ink-primary);border-radius:4px;padding:1px 6px;align-self:center}
+.seat.sel{outline:4px solid var(--obang-hwang);outline-offset:2px}
+.seat.empty{border-style:dashed;background:transparent}
+.seat .dot{position:absolute;top:7px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--obang-jeok)}
+.edit .cell{border:2px dashed var(--border-subtle);border-radius:8px;min-height:34px;cursor:pointer;background:transparent}
+.edit .cell.on{background:var(--seat-ready-bg);border:2px solid var(--obang-cheong);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink-secondary);font-weight:700}
+
+/* 바둑돌 */
+.stones{display:inline-flex;gap:5px;vertical-align:middle;flex-wrap:wrap;align-items:center}
+.stone{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#68625B 0%,#2B2724 38%,#141210 100%);box-shadow:0 2px 4px rgba(43,38,34,.35),inset 0 -2px 3px rgba(0,0,0,.6);display:inline-block;flex-shrink:0;position:relative}
+.stone::after{content:"";position:absolute;top:3px;left:4px;width:5px;height:3px;border-radius:50%;background:rgba(255,255,255,.35);transform:rotate(-25deg)}
+.stone.used{background:transparent;border:2px dashed var(--stone-used-border);box-shadow:none}
+.stone.used::after{display:none}
+.stones.lg .stone{width:26px;height:26px}
+.stones.lg .stone::after{top:4px;left:6px;width:7px;height:4px}
+
+/* 결과 */
+.stamp{border:4px solid var(--obang-jeok);background:var(--obang-jeok-tint);border-radius:var(--radius-md);padding:14px 18px;text-align:center}
+.stamp.fail{border-color:var(--ink-muted);background:var(--seat-failed-bg)}
+.stamp .big{font-family:var(--font-display);font-size:36px;font-weight:700;color:var(--ink-primary)}
+.badge{display:inline-block;border:2.5px solid var(--obang-jeok);color:var(--obang-jeok);font-weight:900;font-size:17px;padding:2px 12px;border-radius:4px;margin-top:6px;background:#fff}
+.stamp.fail .badge{border-color:var(--ink-muted);color:var(--ink-secondary)}
+.bars{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.bar{display:grid;grid-template-columns:56px 1fr 46px;gap:10px;align-items:center;font-weight:700;font-size:16px}
+.bar .t{height:24px;background:var(--bg-hanji-deep);border-radius:var(--radius-sm);overflow:hidden}
+.bar .b{height:100%;border-radius:var(--radius-sm);background:var(--ink-muted)}
+.bar.uni .b{background:var(--obang-cheong)}.bar.uni{color:var(--obang-cheong)}
+.bar.win .b{background:var(--obang-jeok)}.bar.win{color:var(--obang-jeok)}
+.bar .k{text-align:right}
+.big{font-family:var(--font-display);font-size:34px;font-weight:700;letter-spacing:-.5px;line-height:1.2}
+.banner{background:var(--obang-hwang-tint);border:3px solid var(--obang-hwang);border-radius:var(--radius-md);padding:16px 18px;text-align:center;margin-bottom:14px}
+.banner .tg{font-size:16px;font-weight:800;color:#8A5B00}
+.banner .cnt{font-size:38px;font-weight:900;margin:4px 0}
+.qrbox{background:#fff;border:3px solid var(--border-strong);border-radius:var(--radius-lg);padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.qrbox svg{width:100%;max-width:340px;height:auto}
+.code{font-size:46px;font-weight:900;letter-spacing:.06em;color:var(--obang-jeok);background:var(--obang-jeok-tint);padding:6px 26px;border-radius:var(--radius-md);border:2px solid var(--obang-jeok)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--bg-hanji);border:2px solid var(--border-strong);border-radius:var(--radius-pill);padding:6px 8px 6px 16px;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.chip.plain{padding:6px 14px}
+.chip button{width:26px;height:26px;padding:0;border-radius:50%;background:var(--bg-hanji-deep);color:var(--ink-secondary);border:0;font-weight:900}
+table.list{width:100%;border-collapse:collapse;font-size:15px}
+table.list td,table.list th{padding:7px 8px;border-bottom:1px solid var(--border-subtle);text-align:left}
+table.list th{background:var(--bg-hanji-deep);font-weight:800}
+.rule{background:var(--obang-hwang-tint);border:2px solid var(--obang-hwang);border-radius:var(--radius-md);padding:12px 16px;font-size:15px;line-height:1.65}
+.wide{width:100%;padding:15px;font-size:20px}
+
+/* 학생 화면 */
+.stu{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+.stu .card{padding:16px}
+.phead{background:var(--bg-hanji-card);border-bottom:2px solid var(--border-subtle);padding:12px 18px;display:flex;justify-content:space-between;align-items:center}
+.phead b{font-family:var(--font-display);font-size:22px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.nums button{min-height:64px;border-radius:var(--radius-md);border:2px solid var(--border-strong);background:var(--bg-hanji-card);color:var(--ink-primary);font-size:26px;font-weight:900;padding:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.nums button span{font-size:11px;font-weight:700;color:var(--ink-secondary)}
+.nums button.on{background:var(--obang-hwang);border:3px solid var(--ink-primary);box-shadow:0 3px 0 var(--ink-primary)}
+.nums button:disabled{background:var(--bg-hanji-deep);border-color:var(--border-subtle);color:var(--ink-muted);opacity:.55}
+.confirm{background:var(--obang-jeok-tint);border:2px solid var(--obang-jeok);border-radius:var(--radius-md);padding:14px;text-align:center}
+.center{text-align:center}
+.mini .seat{min-height:40px;padding:3px 4px;justify-content:center;transform:none}
+.mini .seat .nm{font-size:12px}
+.mini .seat .no{font-size:10px;text-align:center}
+.mini .seat .st{display:none}
+.mini .grid{gap:5px}
+.mini .front{font-size:12px;padding:4px;border-width:2px;width:70%}
+
+/* 룰렛 */
+.spinwrap{position:fixed;inset:0;background:rgba(30,26,22,.68);display:flex;align-items:center;justify-content:center;z-index:50}
+.spincard{width:460px;max-width:92vw;background:var(--bg-hanji-card);border:4px solid var(--obang-hwang);border-radius:var(--radius-lg);padding:30px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.spinseat{display:inline-block;background:var(--obang-cheong);color:#fff;font-size:22px;font-weight:800;padding:6px 20px;border-radius:var(--radius-pill)}
+.spinname{font-family:var(--font-display);font-size:76px;font-weight:700;margin:22px 0;padding:16px;background:var(--bg-hanji);border:3px solid var(--border-strong);border-radius:var(--radius-md);min-height:128px;line-height:1.2}
+.spinmsg{font-size:22px;font-weight:800;color:var(--ink-secondary)}
+.spincard.hit{border-color:var(--obang-jeok);background:#FFFDF8;animation:pop .5s ease}
+.spincard.hit .spinseat{background:var(--obang-jeok)}
+.spincard.hit .spinname{background:var(--obang-jeok-tint);border-color:var(--obang-jeok);color:var(--obang-jeok)}
+.spincard.hit .spinmsg{color:var(--obang-jeok);font-weight:900}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+/* 출력 */
+.printhead{display:none}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  html,body{background:#fff}
+  .noprint{display:none!important}
+  .printhead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #111;padding-bottom:8px;margin-bottom:14px}
+  .printhead h1{margin:0;font-family:var(--font-display);font-size:26px}
+  .card{border:0;padding:0;background:#fff}
+  .seat{min-height:62px;border:1.5px solid #111!important;background:#fff!important;color:#111!important;box-shadow:none!important;transform:none!important}
+  .seat .nm{font-size:18px}
+  .seat .dot{display:none}
+  .seat.sel{outline:0}
+  .front{background:#fff;color:#111;border:2px solid #111}
+  .wrap{max-width:none;padding:0}
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap muted">불러오는 중...</div></div>
+<script src="config.js"></script>
+<script src="qrcode.js"></script>
+<script>
+"use strict";
+const VERSION = "1.2.0";
+const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
+const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
+const $app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const params = new URLSearchParams(location.search);
+const ROOM = (params.get("r") || "").trim();
+const IS_STUDENT = !!ROOM;
+const CFG = window.FIREBASE_CONFIG || {};
+const DEMO = !CFG.apiKey;
+const rand = n => Math.floor(Math.random() * n);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem("sa_"+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("sa_"+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem("sa_"+k); }catch(e){} }
+};
+
+/* ───────── 데이터 연결 (파이어베이스 / 체험 모드) ───────── */
+const DB = (() => {
+  const api = { uid:null, demo:DEMO };
+  if (DEMO) {
+    const KEY = "seatAuctionDemoDB";
+    const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("seatAuctionDemo") : null;
+    const subs = new Set();
+    const parts = p => p.split("/").filter(Boolean);
+    const clone = o => o == null ? null : JSON.parse(JSON.stringify(o));
+    const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } };
+    let store = load();
+    const prune = o => { if(o && typeof o === "object"){ for(const k of Object.keys(o)){ if(o[k] && typeof o[k] === "object"){ prune(o[k]); if(!Object.keys(o[k]).length) delete o[k]; } else if(o[k] == null) delete o[k]; } } };
+    const getAt = p => { let o = store; for(const k of parts(p)){ if(o == null || typeof o !== "object") return null; o = o[k]; } return o === undefined ? null : clone(o); };
+    const setAt = (p, v) => { const ks = parts(p); let o = store; for(let i=0;i<ks.length-1;i++){ if(o[ks[i]] == null || typeof o[ks[i]] !== "object") o[ks[i]] = {}; o = o[ks[i]]; } const last = ks[ks.length-1]; if(v == null) delete o[last]; else o[last] = clone(v); };
+    const notify = () => { for(const s of subs){ const v = getAt(s.path); const j = JSON.stringify(v); if(j !== s.last){ s.last = j; s.cb(v); } } };
+    const save = () => { prune(store); localStorage.setItem(KEY, JSON.stringify(store)); if(bc) bc.postMessage(1); notify(); };
+    if (bc) bc.onmessage = () => { store = load(); notify(); };
+    window.addEventListener("storage", e => { if(e.key === KEY){ store = load(); notify(); } });
+    api.init = async () => {
+      const st = IS_STUDENT ? sessionStorage : localStorage;
+      let id = st.getItem("sa_demo_uid");
+      if(!id){ id = "u" + Math.random().toString(36).slice(2,10); st.setItem("sa_demo_uid", id); }
+      api.uid = id;
+    };
+    api.on = (path, cb) => { const s = { path, cb, last:undefined }; subs.add(s); setTimeout(() => { if(subs.has(s)){ const v = getAt(path); s.last = JSON.stringify(v); cb(v); } }); return () => subs.delete(s); };
+    api.get = async p => { store = load(); return getAt(p); };
+    api.set = async (p, v) => { store = load(); setAt(p, v); save(); };
+    api.update = async (p, obj) => { store = load(); for(const k in obj) setAt(p + "/" + k, obj[k]); save(); };
+    api.remove = async p => { store = load(); setAt(p, null); save(); };
+  } else {
+    const V = "10.12.2";
+    const load = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("파이어베이스를 불러오지 못했어요")); document.head.appendChild(s); });
+    api.init = async () => {
+      for(const n of ["app","auth","database"]) await load(`https://www.gstatic.com/firebasejs/${V}/firebase-${n}-compat.js`);
+      firebase.initializeApp(CFG);
+      const auth = firebase.auth();
+      const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
+      api.uid = u ? u.uid : (await auth.signInAnonymously()).user.uid;
+      api.db = firebase.database();
+    };
+    api.on = (path, cb) => { const ref = api.db.ref(path); const h = s => cb(s.val()); ref.on("value", h, err => console.warn("읽기 실패", path, err && err.message)); return () => ref.off("value", h); };
+    api.get = async p => (await api.db.ref(p).get()).val();
+    api.set = (p, v) => api.db.ref(p).set(v);
+    api.update = (p, obj) => api.db.ref(p).update(obj);
+    api.remove = p => api.db.ref(p).remove();
+  }
+  return api;
+})();
+
+/* ───────── 자리판 그리기 ───────── */
+function boardHTML({ rows, cols, seats, cell, flip=false, cls="" }){
+  const map = {}; seats.forEach(s => map[s.r + "," + s.c] = s);
+  const colHas = Array(cols).fill(false); seats.forEach(s => { if(s.c < cols) colHas[s.c] = true; });
+  let tmpl = colHas.map(h => h ? "minmax(0,1fr)" : "minmax(6px,.3fr)");
+  let rIdx = [...Array(rows).keys()], cIdx = [...Array(cols).keys()];
+  if(flip){ rIdx.reverse(); cIdx.reverse(); tmpl = tmpl.slice().reverse(); }
+  const grp = []; let g = 0, prevSeat = false;
+  for(let c=0;c<cols;c++){ if(colHas[c]){ if(!prevSeat && c > 0 && grp.length) g++; grp[c] = g; prevSeat = true; } else prevSeat = false; }
+  let out = "";
+  rIdx.forEach(r => cIdx.forEach(c => { const s = map[r + "," + c]; out += s ? cell({ ...s, g:(grp[c] || 0) % 3 + 1 }) : '<div class="gap"></div>'; }));
+  const front = '<div class="front">칠판 (앞)</div>';
+  const grid = `<div class="grid" style="grid-template-columns:${tmpl.join(" ")}">${out}</div>`;
+  return `<div class="board ${cls}">${flip ? grid + front : front + grid}</div>`;
+}
+function stonesHTML(left, max){
+  let s = ""; for(let i=0;i<max;i++) s += `<span class="stone${i < left ? "" : " used"}"></span>`;
+  return `<span class="stones">${s}</span>`;
+}
+function seatsFromRoom(seats){ return Object.entries(seats || {}).map(([id, s]) => ({ id, ...s })).sort((a,b) => a.n - b.n); }
+
+/* 결과 분포 막대 */
+function revealHTML(rv, students){
+  if(!rv) return "";
+  const counts = rv.counts || {};
+  const max = Math.max(1, ...Object.values(counts));
+  const keys = Object.keys(counts).map(k => +k.slice(1)).sort((a,b) => b-a);
+  let bars = keys.map(a => {
+    const n = counts["a"+a]; const cls = a === rv.win ? "win" : (n === 1 ? "uni" : "");
+    return `<div class="bar ${cls}"><div class="k">${a}개</div><div class="t"><div class="b" style="width:${Math.max(6, n/max*100)}%"></div></div><div>${n}명</div></div>`;
+  }).join("");
+  if(!keys.length) bars = '<div class="muted">아무도 돌을 걸지 않았어요.</div>';
+  const head = rv.win
+    ? `<div class="stamp"><div class="big">${rv.n}번 자리 → ${esc(rv.wn)}</div><div class="badge">낙 찰 · ${rv.win}개</div></div><div class="center" style="margin-top:10px;font-weight:800;color:var(--obang-jeok)">겹치지 않은 숫자 중 가장 큰 ${rv.win}개로 낙찰</div>`
+    : `<div class="stamp fail"><div class="big">${rv.n}번 자리 → 유찰</div><div class="badge">주인 없음</div></div><div class="center muted" style="margin-top:10px">모든 숫자가 겹쳤어요. 이 자리는 마지막에 추첨으로 채워요.</div>`;
+  return `${head}<div class="bars">${bars}</div><div class="muted" style="margin-top:8px">참여 ${rv.bidders || 0}명 · 쉬기(0개) ${rv.pass || 0}명</div>`;
+}
+
+/* ───────── 선생님 화면 ───────── */
+const PRESETS = [
+  { id:"pair3", label:"2인 3줄", pair:true, k:3 },
+  { id:"pair4", label:"2인 4줄", pair:true, k:4 },
+  { id:"single4", label:"1인 4줄", k:4 },
+  { id:"single5", label:"1인 5줄", k:5 },
+  { id:"single6", label:"1인 6줄", k:6 },
+  { id:"custom", label:"직접 배치" }
+];
+function genLayout(presetId, n){
+  const P = PRESETS.find(p => p.id === presetId) || PRESETS[0];
+  const seatCols = []; let cols = 0;
+  if(P.pair){ for(let g=0; g<P.k; g++){ seatCols.push(cols, cols+1); cols += 2; if(g < P.k-1) cols++; } }
+  else { for(let g=0; g<P.k; g++){ seatCols.push(cols); cols++; if(g < P.k-1) cols++; } }
+  const rows = Math.max(1, Math.ceil(n / seatCols.length));
+  const cells = [];
+  for(let r=0; r<rows && cells.length<n; r++) for(const c of seatCols){ if(cells.length < n) cells.push([r, c]); }
+  return { rows, cols, cells };
+}
+function layoutSeats(L){
+  return L.cells.slice().sort((a,b) => a[0]-b[0] || a[1]-b[1]).map((rc, i) => ({ id:"s"+(i+1), n:i+1, r:rc[0], c:rc[1] }));
+}
+
+const T = {
+  preset: LS.get("preset", "pair3"),
+  n: LS.get("n", 24),
+  layout: LS.get("layout", null),
+  maxStones: LS.get("max", 7),
+  code: LS.get("code", null),
+  room: null, roomLoaded:false, off:null,
+  autoClose: true, showStones: true, showQR: false,
+  view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
+};
+if(!T.layout) T.layout = genLayout(T.preset, T.n);
+
+function saveSetup(){ LS.set("preset", T.preset); LS.set("n", T.n); LS.set("layout", T.layout); LS.set("max", T.maxStones); }
+function rs(){
+  const r = T.room || {};
+  return { meta:r.meta||{}, seats:r.seats||{}, cur:r.current||{}, students:r.students||{}, ledger:r.ledger||{},
+           bids:r.bids||{}, wins:r.wins||{}, choice:r.choice||{}, reveal:r.reveal||null, results:r.results||{} };
+}
+const left = (uid, meta, ledger) => Math.max(0, (meta.maxStones||0) - (ledger[uid]||0));
+const joinURL = code => location.origin + location.pathname + "?r=" + code;
+function qrSVG(text){ const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize:6, margin:2, scalable:true }); }
+
+function subscribeRoom(){
+  if(T.off) T.off();
+  T.roomLoaded = false;
+  T.off = DB.on("rooms/" + T.code, v => {
+    T.room = v; T.roomLoaded = true;
+    if(!v || !v.meta || v.meta.teacher !== DB.uid){ leaveRoomLocal(); render(); return; }
+    if(v.meta.status === "done" && !T.result) T.result = resultFromRoom();
+    render(); autoEffects();
+  });
+}
+function leaveRoomLocal(){ if(T.off) T.off(); T.off = null; T.code = null; T.room = null; LS.del("code"); }
+
+async function createRoom(){
+  if(T.busy) return; T.busy = true; render();
+  try{
+    const seats = layoutSeats(T.layout);
+    if(!seats.length){ alert("자리가 하나도 없어요."); return; }
+    let code = "";
+    for(let i=0;i<20;i++){ const c = String(1000 + rand(9000)); const ex = await DB.get("rooms/" + c + "/meta"); if(!ex){ code = c; break; } }
+    if(!code) throw new Error("방 번호를 만들지 못했어요. 다시 눌러 주세요.");
+    const seatObj = {}; seats.forEach(s => seatObj[s.id] = { n:s.n, r:s.r, c:s.c, st:"ready" });
+    await DB.set("rooms/" + code, {
+      meta:{ teacher:DB.uid, status:"lobby", maxStones:T.maxStones, rows:T.layout.rows, cols:T.layout.cols, round:0, locked:false, created:Date.now(), v:VERSION },
+      seats: seatObj,
+      current:{ key:"", seat:"", open:false }
+    });
+    T.code = code; LS.set("code", code); T.result = null; T.swapSel = null; T.view = "student";
+    subscribeRoom();
+  }catch(e){ alert(e.message || e); }
+  finally{ T.busy = false; render(); }
+}
+async function closeRoom(){
+  if(!confirm("방을 닫을까요? 서버에 있는 경매 기록이 지워져요.\n(완성된 자리표는 이 컴퓨터의 '지난 자리표'에 남아 있어요)")) return;
+  const code = T.code; leaveRoomLocal(); T.result = null;
+  await DB.remove("rooms/" + code); render();
+}
+const roomUpdate = obj => DB.update("rooms/" + T.code, obj);
+
+function eligibleUids(){
+  const { meta, students, ledger } = rs();
+  return Object.keys(students).filter(u => left(u, meta, ledger) > 0);
+}
+async function openSeat(id){
+  const { meta, cur, seats } = rs();
+  if(cur.open || !seats[id] || seats[id].st !== "ready") return;
+  if(!Object.keys(rs().students).length){ alert("아직 들어온 학생이 없어요."); return; }
+  if(!eligibleUids().length){ alert("모든 학생이 돌을 다 썼어요. '경매 끝내기'로 넘어가세요."); return; }
+  const round = (meta.round || 0) + 1;
+  await roomUpdate({ "meta/round":round, current:{ key:"r"+round, seat:id, open:true, at:Date.now() }, ["seats/"+id+"/st"]:"open", reveal:null });
+}
+async function openRandom(){
+  const ready = Object.keys(rs().seats).filter(id => rs().seats[id].st === "ready");
+  if(!ready.length){ alert("열 수 있는 자리가 없어요."); return; }
+  await openSeat(ready[rand(ready.length)]);
+}
+async function closeSeat(){
+  if(T.closing) return; T.closing = true;
+  try{
+    const { meta, cur, students, ledger, bids, seats } = rs();
+    if(!cur.open) return;
+    const b = bids[cur.key] || {};
+    const counts = {}; const up = {}; let bidders = 0, pass = 0;
+    for(const [u, raw] of Object.entries(b)){
+      if(!students[u]) continue;
+      const a = Math.max(0, Math.min(Math.floor(+raw || 0), left(u, meta, ledger)));
+      if(a > 0){ counts["a"+a] = (counts["a"+a] || 0) + 1; up["ledger/"+u] = (ledger[u] || 0) + a; bidders++; } else pass++;
+    }
+    const uniq = Object.keys(counts).filter(k => counts[k] === 1).map(k => +k.slice(1));
+    const win = uniq.length ? Math.max(...uniq) : 0;
+    const wu = win ? Object.keys(b).find(u => students[u] && Math.floor(+b[u]) === win) : null;
+    const sp = "seats/" + cur.seat + "/";
+    up["current/open"] = false;
+    up[sp+"st"] = wu ? "sold" : "failed";
+    if(wu){ up[sp+"w"] = wu; up[sp+"wn"] = students[wu].name; up[sp+"a"] = win; up["wins/"+wu+"/"+cur.seat] = true; }
+    up.reveal = { key:cur.key, seat:cur.seat, n:seats[cur.seat].n, counts, win, wn: wu ? students[wu].name : "", wu: wu || "", bidders, pass };
+    await roomUpdate(up);
+  } finally { T.closing = false; }
+}
+function autoEffects(){
+  const { meta, cur, bids, students } = rs();
+  if(meta.status === "auction" && cur.open && T.autoClose && !T.closing){
+    const el = eligibleUids(); const b = bids[cur.key] || {};
+    if(el.length && el.every(u => b[u] != null)) closeSeat();
+  }
+}
+async function toChoose(){
+  const { cur } = rs();
+  if(cur.open){ alert("열려 있는 자리를 먼저 마감해 주세요."); return; }
+  if(!confirm("경매를 끝내고 자리 고르기로 넘어갈까요?\n아직 열지 않은 자리와 유찰된 자리는 마지막에 랜덤으로 채워요.")) return;
+  await roomUpdate({ "meta/status":"choose" });
+}
+async function finalize(){
+  const { seats, students, wins, choice, meta } = rs();
+  const pending = Object.keys(students).filter(u => Object.keys(wins[u]||{}).filter(id => seats[id]).length > 1 && !choice[u]);
+  if(pending.length && !confirm(`아직 고르지 않은 학생이 ${pending.length}명 있어요. 이 학생들은 낙찰받은 자리 중에서 랜덤으로 정할까요?`)) return;
+  const assign = {}; const seated = new Set();
+  for(const u of Object.keys(students)){
+    const w = Object.keys(wins[u] || {}).filter(id => seats[id]);
+    if(!w.length) continue;
+    let pick = choice[u]; if(!w.includes(pick)) pick = w.length === 1 ? w[0] : w[rand(w.length)];
+    assign[pick] = { u, name:students[u].name, by:"auction" }; seated.add(u);
+  }
+  await roomUpdate({ results:assign, "meta/status":"draw", rolling:null });
+}
+/* 남은 친구 랜덤 뽑기 (룰렛) */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let actx = null;
+function beep(freq, dur, vol=0.08){
+  if(!T.sound) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "triangle"; o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(actx.destination);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+function drawPool(){
+  const { students, results } = rs();
+  const seated = new Set(Object.values(results).map(r => r.u));
+  return Object.keys(students).filter(u => !seated.has(u));
+}
+function emptySeats(){
+  const { seats, results } = rs();
+  return seatsFromRoom(seats).filter(s => !results[s.id]).map(s => s.id);
+}
+async function drawSeat(id, fast=false){
+  if(T.spin) return false;
+  const { seats, students, results } = rs();
+  if(!seats[id] || results[id]) return false;
+  const pool = drawPool();
+  if(!pool.length){ if(!fast) alert("남은 친구가 없어요. 모두 앉았어요."); return false; }
+  const winner = pool[rand(pool.length)];
+  const names = pool.map(u => students[u].name);
+  T.spin = { seat:id, n:seats[id].n, cur:names[rand(names.length)], done:false };
+  render();
+  roomUpdate({ rolling:{ seat:id, n:seats[id].n } });
+  if(names.length > 1){
+    const steps = fast ? 12 : 26;
+    let last = T.spin.cur;
+    for(let i=0;i<steps;i++){
+      let nm = names[rand(names.length)];
+      if(nm === last) nm = names[(names.indexOf(nm) + 1) % names.length];
+      last = nm; T.spin.cur = nm; render(); beep(520 + (i % 2) * 80, 0.05);
+      const t = i / steps;
+      await sleep((fast ? 30 : 45) + Math.pow(t, 3) * (fast ? 160 : 420));
+    }
+  }
+  T.spin.cur = students[winner].name; T.spin.done = true; render(); beep(880, 0.35, 0.12);
+  await roomUpdate({ ["results/"+id]: { u:winner, name:students[winner].name, by:"random" }, rolling:null });
+  await sleep(fast ? 450 : 1300);
+  T.spin = null; render();
+  return true;
+}
+async function drawAll(){
+  if(T.spin || T.drawingAll) return;
+  T.drawingAll = true; render();
+  try{
+    for(const id of emptySeats()){
+      if(!drawPool().length) break;
+      await drawSeat(id, true);
+    }
+  } finally { T.drawingAll = false; render(); }
+}
+async function completeDraw(){
+  if(T.spin || T.drawingAll) return;
+  const { students } = rs();
+  const pool = drawPool(); const free = emptySeats();
+  if(pool.length && free.length && !confirm(`아직 뽑지 않은 친구가 ${pool.length}명 있어요. 남은 자리에 바로 랜덤으로 앉힐까요?`)) return;
+  const up = {}; const sp = shuffle(pool.slice()); const sf = shuffle(free.slice());
+  sp.forEach((u, i) => { if(i < sf.length) up["results/"+sf[i]] = { u, name:students[u].name, by:"random" }; });
+  const unseated = sp.slice(sf.length).map(u => students[u].name);
+  up["meta/status"] = "done"; up["meta/unseated"] = unseated.length ? unseated : null; up.rolling = null;
+  await roomUpdate(up);
+  T.result = resultFromRoom(); saveHistory(T.result);
+  if(unseated.length) alert("자리가 모자라서 못 앉은 학생: " + unseated.join(", "));
+}
+function resultFromRoom(){
+  const { meta, seats, results } = rs();
+  return {
+    id: "h" + (meta.created || Date.now()), date: new Date().toISOString(), code: T.code,
+    rows: meta.rows, cols: meta.cols, unseated: meta.unseated || [],
+    seats: seatsFromRoom(seats).map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, u:(results[s.id]||{}).u || "", name:(results[s.id]||{}).name || "", by:(results[s.id]||{}).by || "" }))
+  };
+}
+function saveHistory(res){
+  const h = LS.get("history", []).filter(x => x.id !== res.id);
+  h.unshift(res); LS.set("history", h.slice(0, 30));
+}
+async function swapSeat(id){
+  const R = T.histView || T.result; if(!R) return;
+  if(!T.swapSel){ T.swapSel = id; render(); return; }
+  if(T.swapSel === id){ T.swapSel = null; render(); return; }
+  const a = R.seats.find(s => s.id === T.swapSel), b = R.seats.find(s => s.id === id);
+  for(const k of ["u","name","by"]){ const t = a[k]; a[k] = b[k]; b[k] = t; }
+  T.swapSel = null; saveHistory(R); render();
+  if(!T.histView && T.code && rs().meta.status === "done"){
+    const v = s => s.name ? { u:s.u, name:s.name, by:s.by } : null;
+    await roomUpdate({ ["results/"+a.id]: v(a), ["results/"+b.id]: v(b) });
+  }
+}
+
+/* 선생님 화면 그리기 */
+function tSetup(){
+  const L = T.layout; const seats = layoutSeats(L);
+  const custom = T.preset === "custom";
+  const segP = PRESETS.map(p => `<button class="${T.preset===p.id?"on":""}" data-act="preset" data-v="${p.id}">${p.label}</button>`).join("");
+  const segS = [5,6,7,8,9,10].map(n => `<button class="${T.maxStones===n?"on":""}" data-act="stones" data-v="${n}">${n}개</button>`).join("");
+  let preview;
+  if(custom){
+    const on = new Set(L.cells.map(rc => rc[0]+","+rc[1])); const num = {}; seats.forEach(s => num[s.r+","+s.c] = s.n);
+    let cells = "";
+    for(let r=0;r<L.rows;r++) for(let c=0;c<L.cols;c++){ const k = r+","+c; cells += `<div class="cell ${on.has(k)?"on":""}" data-act="toggle" data-v="${k}">${on.has(k)?num[k]:""}</div>`; }
+    preview = `<div class="board edit"><div class="front">칠판 (앞)</div><div class="grid" style="grid-template-columns:repeat(${L.cols},minmax(0,1fr))">${cells}</div></div>
+      <div class="row" style="margin-top:10px">
+        <span class="muted">세로 줄 수</span><button class="soft" data-act="dim" data-v="rows,-1">−</button><b>${L.rows}</b><button class="soft" data-act="dim" data-v="rows,1">+</button>
+        <span class="muted" style="margin-left:10px">가로 칸 수</span><button class="soft" data-act="dim" data-v="cols,-1">−</button><b>${L.cols}</b><button class="soft" data-act="dim" data-v="cols,1">+</button>
+        <button class="ghost" data-act="fill">학생 수만큼 채우기</button><button class="ghost" data-act="clear">모두 지우기</button>
+      </div>
+      <p class="muted">칸을 누르면 자리가 생기거나 없어져요. 빈 칸은 통로가 돼요. 번호는 앞줄 왼쪽부터 자동으로 붙어요.</p>`;
+  } else {
+    preview = boardHTML({ rows:L.rows, cols:L.cols, seats, cell:s => `<div class="seat g${s.g}"><div class="no">${s.n}번</div><div class="nm">&nbsp;</div></div>` });
+  }
+  const diff = seats.length - T.n;
+  const warn = diff < 0 ? `<div class="warnline">자리가 ${-diff}개 모자라요. 자리를 더 만들어 주세요.</div>` : diff > 0 ? `<div class="muted">자리 ${seats.length}개 · 학생보다 ${diff}개 많아요(빈자리로 남아요).</div>` : `<div class="muted">자리 ${seats.length}개</div>`;
+  const hist = LS.get("history", []);
+  const histHTML = hist.length ? `<table class="list"><tr><th>날짜</th><th>자리</th><th></th></tr>${hist.map((h,i) => `<tr><td>${new Date(h.date).toLocaleString("ko-KR",{dateStyle:"medium",timeStyle:"short"})}</td><td>${h.seats.length}자리</td><td style="text-align:right"><button class="soft" data-act="hist" data-v="${i}">보기·출력</button> <button class="ghost" data-act="histdel" data-v="${i}">지우기</button></td></tr>`).join("")}</table>` : '<div class="muted">아직 없어요. 경매로 자리를 정하면 여기에 남아요.</div>';
+  return `
+  <div class="cols">
+    <div>
+      <div class="card"><h2>1. 자리 배치</h2>
+        <div class="row" style="margin-bottom:12px"><span>학생 수</span><input id="nIn" type="number" min="1" max="60" value="${T.n}" style="width:90px"><span class="muted">명</span></div>
+        <div class="seg" style="margin-bottom:14px">${segP}</div>
+        ${preview}
+        <div style="margin-top:10px">${warn}</div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h2>2. 아이들에게 줄 돌</h2>
+        <div class="seg">${segS}</div>
+      </div>
+      <div class="card"><h2>경매 규칙</h2>
+        <div class="rule">
+          자리가 하나 열리면 각자 돌을 몇 개 걸지 몰래 정해요.<br>
+          <b>가장 많이 건 사람이 아니라, 아무와도 겹치지 않은 숫자 중 가장 큰 수</b>를 건 사람이 낙찰!<br>
+          예) 5·5·4·4·4·3·2·2·1 → <b>3개</b> 건 사람이 낙찰<br>
+          건 돌은 낙찰되지 않아도 돌려받지 못해요. 0개는 쉬기.<br>
+          겹치지 않는 숫자가 없으면 유찰 → 마지막에 랜덤.<br>
+          여러 자리를 낙찰받으면 마지막에 하나만 고르고, 남은 자리는 랜덤으로 채워요.
+        </div>
+        <button class="wide" style="margin-top:14px" data-act="create" ${T.busy || diff < 0 ? "disabled" : ""}>${T.busy ? "방 만드는 중..." : "경매방 열기"}</button>
+      </div>
+      <div class="card"><h2>지난 자리표</h2>${histHTML}</div>
+    </div>
+  </div>`;
+}
+function seatCellT(s, opts={}){
+  const { cur } = rs();
+  let cls = "seat g" + s.g, st = "", nm = `<div class="nm">&nbsp;</div>`, no = `<div class="no">${s.n}번</div>`;
+  if(s.st === "open"){ cls = "seat open"; nm = `<div class="nm">명당!</div>`; st = "경매 중"; }
+  else if(s.st === "sold"){ cls = "seat sold"; nm = `<div class="nm">${esc(s.wn)}</div>`; st = `${s.a}개 낙찰`; }
+  else if(s.st === "failed"){ cls = "seat failed"; nm = `<div class="nm">유찰</div>`; }
+  if(opts.clickable && s.st === "ready" && !cur.open) cls += " click";
+  return `<div class="${cls}" ${opts.clickable && s.st === "ready" && !cur.open ? `data-act="open" data-v="${s.id}"` : ""}>${no}${nm}<div class="st">${st}</div></div>`;
+}
+function qrPanel(){
+  const url = joinURL(T.code);
+  return `<div class="qrbox">${qrSVG(url)}<div class="muted">방 번호</div><div class="code">${esc(T.code)}</div><div class="muted" style="word-break:break-all">${esc(url)}</div></div>`;
+}
+function tLobby(){
+  const { meta, students } = rs();
+  const list = Object.entries(students).sort((a,b) => (a[1].at||0) - (b[1].at||0));
+  const chips = list.map(([u, s]) => `<span class="chip">${esc(s.name)}<button data-act="kick" data-v="${u}" title="내보내기">×</button></span>`).join("") || '<span class="muted">아직 아무도 없어요.</span>';
+  return `<div class="cols">
+    <div class="card"><h2>QR을 찍고 이름을 넣으면 들어와요</h2>${qrPanel()}</div>
+    <div>
+      <div class="card"><h2>들어온 학생 ${list.length}명</h2><div class="chips">${chips}</div>
+        <div class="row" style="margin-top:14px">
+          <button class="ghost" data-act="lock">${meta.locked ? "입장 다시 열기" : "입장 마감하기"}</button>
+          ${meta.locked ? '<span class="tag">입장 마감됨</span>' : ""}
+        </div>
+        <p class="muted">이름이 이상하거나 두 번 들어온 학생은 × 를 눌러 내보내세요.</p>
+      </div>
+      <div class="card"><h2>준비되면</h2>
+        <p class="muted">한 사람당 돌 ${meta.maxStones}개 · 자리 ${Object.keys(rs().seats).length}개</p>
+        <button class="wide" data-act="start" ${list.length ? "" : "disabled"}>경매 시작</button>
+      </div>
+    </div></div>`;
+}
+function stoneTable(){
+  const { meta, students, ledger, wins } = rs();
+  const rows = Object.entries(students).sort((a,b) => a[1].name.localeCompare(b[1].name, "ko"))
+    .map(([u, s]) => `<tr><td>${esc(s.name)}</td><td>${stonesHTML(left(u, meta, ledger), meta.maxStones)}</td><td>${Object.keys(wins[u]||{}).length || ""}</td></tr>`).join("");
+  return `<table class="list"><tr><th>이름</th><th>남은 돌</th><th>낙찰</th></tr>${rows}</table>`;
+}
+function tAuction(){
+  const { meta, seats, cur, students, bids, reveal } = rs();
+  const list = seatsFromRoom(seats);
+  const board = boardHTML({ rows:meta.rows, cols:meta.cols, seats:list, cell:s => seatCellT(s, { clickable:true }) });
+  let side;
+  if(cur.open){
+    const b = bids[cur.key] || {}; const el = eligibleUids();
+    const done = el.filter(u => b[u] != null);
+    const names = done.map(u => `<span class="chip plain">${esc(students[u].name)}</span>`).join("");
+    side = `<div class="card"><div class="banner"><div class="tg">지금 경매 중 · ${seats[cur.seat].n}번 자리</div><div class="cnt">${done.length} / ${el.length}명 냈어요</div><div class="muted">학생들이 폰에서 바둑돌 개수를 고르고 있어요</div></div>
+      <div class="chips">${names}</div>
+      <label class="row muted" style="margin:12px 0"><input type="checkbox" data-act="auto" ${T.autoClose?"checked":""}> 모두 내면 자동으로 마감</label>
+      <button class="wide" data-act="close">마감하고 결과 보기</button></div>`;
+  } else {
+    const readyN = list.filter(s => s.st === "ready").length;
+    side = `${reveal ? `<div class="card">${revealHTML(reveal, students)}</div>` : ""}
+      <div class="card"><h2>다음 자리 열기</h2>
+        <p class="muted">왼쪽 자리판에서 자리를 누르면 그 자리가 열려요. 남은 자리 ${readyN}개</p>
+        <button class="wide gold" data-act="random" ${readyN ? "" : "disabled"}>랜덤으로 자리 열기</button>
+        <button class="wide ghost" style="margin-top:8px" data-act="tochoose">경매 끝내고 자리 고르기로</button>
+      </div>`;
+  }
+  return `<div class="cols"><div class="card">${board}</div><div>${side}
+    <div class="card"><div class="row"><h2 style="margin:0">학생 ${Object.keys(students).length}명</h2><span class="sp" style="flex:1"></span>
+      <button class="soft" data-act="toggleStones">${T.showStones ? "돌 현황 숨기기" : "돌 현황 보기"}</button>
+      <button class="soft" data-act="toggleQR">${T.showQR ? "QR 닫기" : "QR 보기"}</button></div>
+      ${T.showQR ? `<div style="margin-top:12px">${qrPanel()}</div>` : ""}
+      ${T.showStones ? `<div style="margin-top:10px">${stoneTable()}</div>` : ""}
+    </div></div></div>`;
+}
+function tChoose(){
+  const { meta, seats, students, wins, choice } = rs();
+  const list = seatsFromRoom(seats);
+  const board = boardHTML({ rows:meta.rows, cols:meta.cols, seats:list, cell:s => seatCellT(s) });
+  const winners = Object.keys(students).map(u => ({ u, name:students[u].name, w:Object.keys(wins[u]||{}).filter(id => seats[id]) })).filter(x => x.w.length);
+  const rows = winners.map(x => {
+    const ws = x.w.map(id => seats[id].n).sort((a,b) => a-b).join(", ");
+    const st = x.w.length === 1 ? `<span class="muted">${seats[x.w[0]].n}번 (자동)</span>` : choice[x.u] && seats[choice[x.u]] ? `<b>${seats[choice[x.u]].n}번 고름</b>` : '<span class="warnline">고르는 중</span>';
+    return `<tr><td>${esc(x.name)}</td><td>${ws}</td><td>${st}</td></tr>`;
+  }).join("") || '<tr><td colspan="3" class="muted">낙찰받은 학생이 없어요. 모두 랜덤으로 앉아요.</td></tr>';
+  return `<div class="cols"><div class="card">${board}</div><div>
+    <div class="card"><h2>자리 고르기</h2>
+      <p class="muted">자리를 두 개 이상 낙찰받은 학생은 자기 화면에서 하나를 골라요. 다음 단계에서 남은 자리를 하나씩 눌러 룰렛으로 주인을 뽑아요.</p>
+      <table class="list"><tr><th>이름</th><th>낙찰 자리</th><th>최종</th></tr>${rows}</table>
+      <button class="wide" style="margin-top:14px" data-act="finalize">낙찰 자리 확정하고 랜덤 뽑기로</button>
+    </div></div></div>`;
+}
+function resultSheet(R, opts={}){
+  const board = boardHTML({ rows:R.rows, cols:R.cols, flip:T.view === "teacher", seats:R.seats, cell:s => {
+    const cls = "seat" + (s.name ? " g" + s.g : " empty") + (T.swapSel === s.id ? " sel" : "") + " click";
+    return `<div class="${cls}" data-act="swap" data-v="${s.id}">${s.by === "auction" ? '<span class="dot" title="경매로 낙찰"></span>' : ""}<div class="no">${s.n}번</div><div class="nm">${esc(s.name) || "&nbsp;"}</div></div>`;
+  }});
+  const d = new Date(R.date);
+  return `<div class="card">
+    <div class="printhead"><h1>자리 배치표</h1><span style="font-weight:700">${d.toLocaleDateString("ko-KR")} · ${T.view === "teacher" ? "교사 시점" : "학생 시점"}</span></div>
+    <div class="row noprint" style="margin-bottom:12px">
+      <div class="seg"><button class="${T.view==="student"?"on":""}" data-act="view" data-v="student">학생 시점</button><button class="${T.view==="teacher"?"on":""}" data-act="view" data-v="teacher">교사 시점</button></div>
+      <span style="flex:1"></span>
+      <button data-act="print">출력하기</button>
+      ${opts.extra || ""}
+    </div>
+    ${board}
+    <p class="muted noprint">두 자리를 차례로 누르면 서로 바뀌어요. 파란 점은 경매로 낙찰받은 자리예요.${R.unseated && R.unseated.length ? ` <span class="warnline">자리가 모자라 못 앉은 학생: ${R.unseated.map(esc).join(", ")}</span>` : ""}</p>
+  </div>`;
+}
+function tDraw(){
+  const { meta, seats, results, students } = rs();
+  const list = seatsFromRoom(seats);
+  const spinSeat = T.spin ? T.spin.seat : null;
+  const board = boardHTML({ rows:meta.rows, cols:meta.cols, seats:list, cell:s => {
+    const r = results[s.id];
+    if(s.id === spinSeat) return `<div class="seat drawn"><div class="no">${s.n}번</div><div class="nm">${esc(T.spin.cur)}</div><div class="st">추첨 중</div></div>`;
+    if(r) return `<div class="seat ${r.by === "auction" ? "sold" : "lucky"}"><div class="no">${s.n}번</div><div class="nm">${esc(r.name)}</div><div class="st">${r.by === "auction" ? "낙찰" : "추첨"}</div></div>`;
+    const can = !T.spin && !T.drawingAll && drawPool().length;
+    return `<div class="seat q ${can ? "click" : ""}" ${can ? `data-act="draw" data-v="${s.id}"` : ""}><div class="no">${s.n}번</div><div class="nm">?</div></div>`;
+  }});
+  const pool = drawPool();
+  const chips = pool.map(u => `<span class="chip plain">${esc(students[u].name)}</span>`).join("") || '<span class="muted">모두 자리에 앉았어요.</span>';
+  const free = emptySeats().length;
+  const busy = T.spin || T.drawingAll;
+  const overlay = T.spin ? `<div class="spinwrap"><div class="spincard ${T.spin.done ? "hit" : ""}"><div class="spinseat">${T.spin.n}번 자리</div><div class="spinname">${esc(T.spin.cur)}</div><div class="spinmsg">${T.spin.done ? "이 자리의 주인!" : "누가 앉을까요?"}</div></div></div>` : "";
+  return `${overlay}<div class="cols"><div class="card">${board}</div><div>
+    <div class="card"><h2>남은 자리 뽑기</h2>
+      <p class="muted">물음표 자리를 누르면 룰렛이 돌아가며 그 자리에 앉을 친구를 뽑아요. 남은 자리 ${free}개</p>
+      <button class="wide" data-act="drawall" ${busy || !pool.length || !free ? "disabled" : ""}>${T.drawingAll ? "뽑는 중..." : "남은 자리 차례로 모두 뽑기"}</button>
+      <button class="wide ghost" style="margin-top:8px" data-act="complete" ${busy ? "disabled" : ""}>자리표 완성하기</button>
+      <label class="row muted" style="margin-top:12px"><input type="checkbox" data-act="sound" ${T.sound ? "checked" : ""}> 룰렛 소리</label>
+    </div>
+    <div class="card"><h2>아직 자리가 없는 친구 ${pool.length}명</h2><div class="chips">${chips}</div></div>
+  </div></div>`;
+}
+function tDone(){
+  return resultSheet(T.result || resultFromRoom(), { extra:`<button class="warn" data-act="closeroom">방 닫기</button>` });
+}
+function teacherHTML(){
+  const { meta } = rs();
+  const phaseName = { lobby:"입장", auction:"경매", choose:"자리 고르기", draw:"랜덤 뽑기", done:"완성" }[meta.status] || "";
+  const demo = DB.demo ? `<div class="demo noprint"><b>체험 모드</b> — 파이어베이스 설정(config.js)이 비어 있어서 이 컴퓨터의 창끼리만 연결돼요. 다른 창(또는 시크릿 창이 아닌 새 탭)에 학생 주소를 열어 시험해 보세요.${T.code ? ` 학생 주소: <b>${esc(joinURL(T.code))}</b>` : ""}</div>` : "";
+  let body, right = "";
+  if(T.histView){
+    body = resultSheet(T.histView, { extra:`<button class="ghost" data-act="back">돌아가기</button>` });
+  } else if(T.code && T.room){
+    right = `<span class="tag">방 ${esc(T.code)}</span><span class="tag">${phaseName}</span>${meta.status !== "done" ? `<button class="ghost" data-act="closeroom">방 닫기</button>` : ""}`;
+    body = meta.status === "lobby" ? tLobby() : meta.status === "auction" ? tAuction() : meta.status === "choose" ? tChoose() : meta.status === "draw" ? tDraw() : tDone();
+  } else if(T.code && !T.roomLoaded){
+    body = '<div class="card muted">방을 불러오는 중...</div>';
+  } else body = tSetup();
+  return `${BAND}<div class="topbar noprint"><div class="top"><h1>${ICON}명당!</h1><span class="sp"></span>${right}</div></div><div class="wrap">${demo}${body}</div>
+    <div class="foot noprint">명당! ${VERSION} · 음악적체육인</div>`;
+}
+
+function onTeacherClick(e){
+  const el = e.target.closest("[data-act]"); if(!el) return;
+  const act = el.dataset.act, v = el.dataset.v;
+  const L = T.layout;
+  switch(act){
+    case "preset": T.preset = v; if(v !== "custom") T.layout = genLayout(v, T.n); saveSetup(); render(); break;
+    case "stones": T.maxStones = +v; saveSetup(); render(); break;
+    case "toggle": { const [r,c] = v.split(",").map(Number); const i = L.cells.findIndex(x => x[0]===r && x[1]===c); if(i >= 0) L.cells.splice(i,1); else L.cells.push([r,c]); saveSetup(); render(); break; }
+    case "dim": { const [k, d] = v.split(","); L[k] = Math.max(1, Math.min(14, L[k] + (+d))); L.cells = L.cells.filter(x => x[0] < L.rows && x[1] < L.cols); saveSetup(); render(); break; }
+    case "fill": { L.cells = []; for(let r=0;r<L.rows && L.cells.length<T.n;r++) for(let c=0;c<L.cols && L.cells.length<T.n;c++) L.cells.push([r,c]); saveSetup(); render(); break; }
+    case "clear": L.cells = []; saveSetup(); render(); break;
+    case "create": createRoom(); break;
+    case "kick": if(confirm("이 학생을 내보낼까요?")) roomUpdate({ ["students/"+v]:null }); break;
+    case "lock": roomUpdate({ "meta/locked": !rs().meta.locked }); break;
+    case "start": roomUpdate({ "meta/status":"auction" }); break;
+    case "open": { const s = rs().seats[v]; if(s && confirm(`${s.n}번 자리를 열까요?`)) openSeat(v); break; }
+    case "random": openRandom(); break;
+    case "close": closeSeat(); break;
+    case "tochoose": toChoose(); break;
+    case "finalize": finalize(); break;
+    case "draw": drawSeat(v); break;
+    case "drawall": drawAll(); break;
+    case "complete": completeDraw(); break;
+    case "toggleStones": T.showStones = !T.showStones; render(); break;
+    case "toggleQR": T.showQR = !T.showQR; render(); break;
+    case "view": T.view = v; render(); break;
+    case "print": window.print(); break;
+    case "swap": swapSeat(v); break;
+    case "closeroom": closeRoom(); break;
+    case "hist": T.histView = LS.get("history", [])[+v]; T.swapSel = null; render(); break;
+    case "histdel": if(confirm("이 자리표를 지울까요?")){ const h = LS.get("history", []); h.splice(+v,1); LS.set("history", h); render(); } break;
+    case "back": T.histView = null; T.swapSel = null; render(); break;
+  }
+}
+function onTeacherChange(e){
+  if(e.target.id === "nIn"){ T.n = Math.max(1, Math.min(60, Math.floor(+e.target.value || 1))); if(T.preset !== "custom") T.layout = genLayout(T.preset, T.n); saveSetup(); render(); }
+  if(e.target.dataset.act === "sound"){ T.sound = e.target.checked; LS.set("sound", T.sound); }
+  if(e.target.dataset.act === "auto"){ T.autoClose = e.target.checked; autoEffects(); }
+}
+
+/* ───────── 학생 화면 ───────── */
+const S = { rolling:null, meta:undefined, seats:{}, cur:{}, students:{}, ledger:0, wins:{}, reveal:null, results:{}, myBid:undefined, choice:null, pick:null, confirm:false, bidKey:null, offBid:null, sending:false, err:"" };
+function studentInit(){
+  const base = "rooms/" + ROOM + "/";
+  const sub = (p, k, d) => DB.on(base + p, v => { S[k] = v == null ? d : v; render(); });
+  sub("meta", "meta", null); sub("seats", "seats", {}); sub("students", "students", {});
+  sub("ledger/" + DB.uid, "ledger", 0); sub("wins/" + DB.uid, "wins", {}); sub("reveal", "reveal", null);
+  sub("results", "results", {}); sub("choice/" + DB.uid, "choice", null); sub("rolling", "rolling", null);
+  DB.on(base + "current", v => {
+    S.cur = v || {};
+    if(S.cur.key !== S.bidKey){
+      if(S.offBid) S.offBid(); S.bidKey = S.cur.key; S.myBid = undefined; S.pick = null; S.confirm = false;
+      if(S.cur.key) S.offBid = DB.on(base + "bids/" + S.cur.key + "/" + DB.uid, b => { S.myBid = b; render(); });
+    }
+    render();
+  });
+}
+async function sJoin(){
+  const inp = document.getElementById("nameIn"); const name = (inp.value || "").trim().slice(0, 12);
+  if(!name){ inp.focus(); return; }
+  LS.set("name", name);
+  try{ await DB.set("rooms/" + ROOM + "/students/" + DB.uid, { name, at:Date.now() }); S.err = ""; }
+  catch(e){ S.err = "들어가지 못했어요. 입장이 마감됐을 수 있어요."; render(); }
+}
+async function sBid(){
+  if(S.sending || S.pick == null) return; S.sending = true; render();
+  try{ await DB.set("rooms/" + ROOM + "/bids/" + S.cur.key + "/" + DB.uid, S.pick); S.err = ""; }
+  catch(e){ S.err = "제출하지 못했어요. 이미 마감됐을 수 있어요."; }
+  S.sending = false; S.confirm = false; render();
+}
+function sSeatCell(s){
+  const me = DB.uid;
+  let cls = "seat g" + s.g, st = "", nm = `<div class="nm">${s.n}</div>`, no = "";
+  if(S.meta && (S.meta.status === "done" || S.meta.status === "draw")){
+    if(S.meta.status === "draw" && S.rolling && S.rolling.seat === s.id) return `<div class="seat drawn"><div class="no">${s.n}</div><div class="nm">?</div><div class="st">추첨 중</div></div>`;
+    const r = S.results[s.id];
+    if(r && r.u === me){ cls = "seat mine"; no = `<div class="no">${s.n}</div>`; nm = `<div class="nm">내 자리</div>`; }
+    else if(r){ no = `<div class="no">${s.n}</div>`; nm = `<div class="nm">${esc(r.name)}</div>`; }
+    return `<div class="${cls}">${no}${nm}</div>`;
+  }
+  if(s.st === "open"){ cls = "seat open"; st = "경매 중"; }
+  else if(s.st === "sold"){ cls = s.w === me ? "seat mine" : "seat sold"; no = `<div class="no">${s.n}</div>`; nm = `<div class="nm">${s.w === me ? "낙찰!" : esc(s.wn)}</div>`; }
+  else if(s.st === "failed"){ cls = "seat failed"; nm = `<div class="nm">유찰</div>`; }
+  return `<div class="${cls}">${no}${nm}<div class="st">${st}</div></div>`;
+}
+function studentHTML(){
+  if(S.meta === undefined) return `<div class="stu"><div class="card center muted">연결하는 중...</div></div>`;
+  if(S.meta === null) return `<div class="stu"><div class="card center"><h2>방을 찾을 수 없어요</h2><p class="muted">방 번호 ${esc(ROOM)} 이(가) 없거나 이미 닫혔어요. 선생님 화면의 QR을 다시 찍어 주세요.</p></div></div>`;
+  const me = S.students[DB.uid];
+  const demo = DB.demo ? `<div class="demo">체험 모드 — 같은 컴퓨터의 창끼리만 연결돼요.</div>` : "";
+  if(!me){
+    if(S.meta.locked) return `${BAND}<div class="phead"><b>명당!</b><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}<div class="card center"><h2>입장이 마감됐어요</h2><p class="muted">선생님께 말씀드려 주세요.</p></div></div>`;
+    return `${BAND}<div class="phead"><b>명당!</b><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}<div class="card"><h2>방 들어가기</h2>
+      <p class="muted">이름을 넣고 들어가요.</p>
+      <input id="nameIn" maxlength="12" placeholder="이름" value="${esc(LS.get("name",""))}" style="width:100%;font-size:20px;margin-bottom:10px" autocomplete="off">
+      <button class="wide" data-act="join">들어가기</button>
+      ${S.err ? `<p class="warnline">${esc(S.err)}</p>` : ""}</div></div>`;
+  }
+  const max = S.meta.maxStones, mine = Math.max(0, max - (S.ledger || 0));
+  const head = `<div class="card center" style="padding:12px 16px"><div class="row"><b style="font-size:20px">${esc(me.name)}</b><span style="flex:1"></span><span style="font-weight:800;color:var(--obang-cheong)">남은 돌 ${mine}개</span></div><div style="margin-top:10px" class="stones lg">${stonesHTML(mine, max).replace('<span class="stones">','').replace(/<\/span>$/,'')}</div></div>`;
+  const list = seatsFromRoom(S.seats);
+  const board = `<div class="card mini">${boardHTML({ rows:S.meta.rows, cols:S.meta.cols, seats:list, cell:sSeatCell })}</div>`;
+  const st = S.meta.status; let main = "";
+  const myWins = Object.keys(S.wins || {}).filter(id => S.seats[id]);
+  if(st === "lobby"){
+    main = `<div class="card"><h2>선생님이 경매를 시작하길 기다려요</h2><div class="rule">
+      자리가 열리면 돌을 몇 개 걸지 몰래 정해요.<br><b>아무와도 겹치지 않은 숫자 중 가장 큰 수</b>를 낸 사람이 낙찰!<br>
+      건 돌은 돌려받지 못해요. 0개는 쉬기.</div></div>`;
+  } else if(st === "auction"){
+    if(S.cur.open && S.seats[S.cur.seat]){
+      const n = S.seats[S.cur.seat].n;
+      if(S.myBid != null){
+        main = `<div class="card center"><div class="muted">${n}번 자리</div><div class="big">${S.myBid ? S.myBid + "개 걸었어요" : "이번엔 쉬어요"}</div><p class="muted">모두 낼 때까지 기다려요.</p></div>`;
+      } else if(mine === 0){
+        main = `<div class="card center"><div class="muted">${n}번 자리 경매 중</div><h2>돌을 모두 썼어요</h2><p class="muted">구경하며 기다려요.</p></div>`;
+      } else {
+        let nums = ""; for(let i=0;i<=max;i++) nums += `<button class="${S.pick===i?"on":""}" data-act="pick" data-v="${i}" ${i>mine?"disabled":""}>${i}<span>${i===0?"쉬기":i>mine?"부족":i+"개"}</span></button>`;
+        const btn = S.pick == null ? `<button class="wide" disabled>숫자를 골라요</button>`
+          : S.confirm ? `<div class="confirm"><div style="font-weight:800;margin-bottom:12px">${S.pick ? S.pick + "개를 걸어요.<br>한 번 걸면 돌려받을 수 없어요." : "이번 자리는 쉬어요."}</div><div class="row"><button class="ghost" style="flex:1;padding:14px" data-act="cancel">다시 고르기</button><button style="flex:1.4;padding:14px" data-act="bid" ${S.sending?"disabled":""}>확인</button></div></div>`
+          : `<button class="wide" data-act="ask">${S.pick ? S.pick + "개 걸기" : "쉬기 (0개)"}</button>`;
+        main = `<div class="card"><div class="muted">지금 열린 자리</div><div class="big">${n}번 자리</div>
+          <p class="muted" style="margin:6px 0 0">몇 개를 걸까요? 0은 쉬기예요.</p><div class="nums">${nums}</div>${btn}</div>`;
+      }
+    } else if(S.reveal){
+      const r = S.reveal;
+      const myLine = r.wu === DB.uid ? `<div class="big" style="color:var(--main)">낙찰받았어요!</div>` : "";
+      main = `<div class="card">${myLine}${revealHTML(r, S.students)}</div><div class="card center muted">다음 자리를 기다려요</div>`;
+    } else main = `<div class="card center"><h2>곧 자리가 열려요</h2><p class="muted">선생님 화면을 봐요.</p></div>`;
+    if(myWins.length) main += `<div class="card"><b>내가 낙찰받은 자리</b> ${myWins.map(id => S.seats[id].n + "번").join(", ")}<p class="muted" style="margin:4px 0 0">낙찰받아도 계속 참여할 수 있어요. 마지막에 하나만 골라요.</p></div>`;
+  } else if(st === "choose"){
+    if(myWins.length > 1){
+      const btns = myWins.slice().sort((a,b) => S.seats[a].n - S.seats[b].n).map(id => { const s = S.seats[id]; return `<button class="${S.choice===id?"":"ghost"}" style="font-size:20px;padding:14px 18px" data-act="choose" data-v="${id}">${s.n}번</button>`; }).join("");
+      main = `<div class="card"><h2>앉을 자리를 하나 골라요</h2><div class="row">${btns}</div><p class="muted">${S.choice && S.seats[S.choice] ? `${S.seats[S.choice].n}번을 골랐어요. 선생님이 확정하기 전까지 바꿀 수 있어요.` : "고르지 않은 자리는 다른 친구가 랜덤으로 앉아요."}</p></div>`;
+    } else if(myWins.length === 1){
+      main = `<div class="card center"><div class="muted">내 자리</div><div class="big">${S.seats[myWins[0]].n}번</div><p class="muted">선생님이 자리를 확정할 때까지 기다려요.</p></div>`;
+    } else main = `<div class="card center"><h2>낙찰받은 자리가 없어요</h2><p class="muted">남은 자리에 랜덤으로 앉아요. 잠시만 기다려요.</p></div>`;
+  } else if(st === "draw"){
+    const my = Object.keys(S.results).find(id => S.results[id].u === DB.uid);
+    if(my) main = `<div class="card center"><div class="muted">내 자리</div><div class="big">${S.seats[my] ? S.seats[my].n : ""}번</div><p class="muted">${S.results[my].by === "auction" ? "경매로 낙찰받은 자리예요" : "룰렛으로 뽑힌 자리예요"}</p></div>`;
+    else main = S.rolling ? `<div class="card center"><div class="muted">지금 추첨 중</div><div class="big">${S.rolling.n}번 자리</div><p class="muted">누가 앉게 될까요? 선생님 화면을 봐요.</p></div>`
+      : `<div class="card center"><h2>곧 남은 자리를 뽑아요</h2><p class="muted">선생님이 자리를 누르면 룰렛이 돌아가요.</p></div>`;
+  } else if(st === "done"){
+    const my = Object.keys(S.results).find(id => S.results[id].u === DB.uid);
+    main = my ? `<div class="card center"><div class="muted">내 자리</div><div class="big">${S.seats[my] ? S.seats[my].n : ""}번</div><p class="muted">${S.results[my].by === "auction" ? "경매로 낙찰받은 자리예요" : "랜덤으로 정해진 자리예요"}</p></div>`
+      : `<div class="card center"><h2>자리가 정해졌어요</h2><p class="muted">선생님 화면을 봐요.</p></div>`;
+  }
+  return `${BAND}<div class="phead"><b>명당!</b><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}${head}${main}${S.err ? `<div class="card warnline">${esc(S.err)}</div>` : ""}${board}</div>`;
+}
+function onStudentClick(e){
+  const el = e.target.closest("[data-act]"); if(!el || el.disabled) return;
+  const act = el.dataset.act, v = el.dataset.v;
+  if(act === "join") sJoin();
+  if(act === "pick"){ S.pick = +v; S.confirm = false; render(); }
+  if(act === "ask"){ S.confirm = true; render(); }
+  if(act === "cancel"){ S.confirm = false; render(); }
+  if(act === "bid") sBid();
+  if(act === "choose") DB.set("rooms/" + ROOM + "/choice/" + DB.uid, v).catch(() => { S.err = "고르지 못했어요."; render(); });
+}
+
+/* ───────── 시작 ───────── */
+let lastHTML = "", raf = 0;
+function render(){
+  if(raf) return;
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    const html = IS_STUDENT ? studentHTML() : teacherHTML();
+    if(html !== lastHTML){ lastHTML = html; $app.innerHTML = html; }
+  });
+}
+(async () => {
+  try{ await DB.init(); }
+  catch(e){ $app.innerHTML = `<div class="wrap"><div class="card"><h2>연결하지 못했어요</h2><p class="muted">${esc(e.message || e)}</p></div></div>`; return; }
+  if(IS_STUDENT){
+    document.title = "명당! · 방 " + ROOM;
+    $app.addEventListener("click", onStudentClick);
+    $app.addEventListener("keydown", e => { if(e.key === "Enter" && e.target.id === "nameIn") sJoin(); });
+    studentInit();
+  } else {
+    $app.addEventListener("click", onTeacherClick);
+    $app.addEventListener("change", onTeacherChange);
+    if(T.code) subscribeRoom();
+  }
+  render();
+})();
+</script>
+</body>
+</html>
