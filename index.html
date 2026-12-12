@@ -243,6 +243,30 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 .namegrid button:disabled{opacity:.35}
 [draggable="true"]{-webkit-user-drag:element}
 
+
+/* 좁은 화면(휴대폰) */
+.gridscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mhint{display:none;font-size:12px;color:var(--ink-muted);text-align:right;margin-top:-6px}
+@media (max-width:700px){
+  .top{flex-wrap:nowrap;padding:10px 14px;gap:8px}
+  .top h1{font-size:22px;gap:8px;min-width:0}
+  .top h1 svg{width:32px;height:32px;flex:none}
+  .top h1 span{gap:8px}
+  .top h1 small{font-size:13px;padding-left:8px;white-space:nowrap}
+  .top > button{padding:7px 12px;font-size:14px;flex:none}
+  .top .tag{display:none}
+  .wrap{padding:14px 12px}
+  .board{--seatmin:58px}
+  .mini{--seatmin:0px}
+  .mhint{display:block}
+  .mini .mhint{display:none}
+  .seat{min-height:62px;padding:6px 5px}
+  .seat .no{font-size:11px}
+  .seat .nm{font-size:15px}
+  .seat .st{font-size:11px}
+  .card{padding:16px 14px}
+}
+
 /* 출력 */
 .printhead{display:none}
 @media print{
@@ -252,8 +276,14 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
   .printhead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #111;padding-bottom:8px;margin-bottom:14px}
   .printhead h1{margin:0;font-family:var(--font-display);font-size:26px}
   .card{border:0;padding:0;background:#fff}
-  .seat{min-height:62px;border:1.5px solid #111!important;background:#fff!important;color:#111!important;box-shadow:none!important;transform:none!important}
-  .seat .nm{font-size:18px}
+  .board{--seatmin:0px!important;gap:10px}
+  .gridscroll{overflow:visible}
+  .grid{gap:8px}
+  .seat{min-height:calc(140mm / var(--rows, 4))!important;padding:6px!important;border:1.5px solid #111!important;background:#fff!important;color:#111!important;box-shadow:none!important;transform:none!important;justify-content:center;gap:4px}
+  .seat .no{font-size:12px!important;text-align:left}
+  .seat .nm{font-size:24px!important}
+  .seat .st{display:none}
+  .front{font-size:16px;padding:6px 20px}
   .seat .dot{display:none}
   .seat.sel{outline:0}
   .front{background:#fff;color:#111;border:2px solid #111}
@@ -267,7 +297,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.3.0";
+const VERSION = "2.3.1";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -393,7 +423,7 @@ const DB = (() => {
 function boardHTML({ rows, cols, seats, cell, flip=false, cls="" }){
   const map = {}; seats.forEach(s => map[s.r + "," + s.c] = s);
   const colHas = Array(cols).fill(false); seats.forEach(s => { if(s.c < cols) colHas[s.c] = true; });
-  let tmpl = colHas.map(h => h ? "minmax(0,1fr)" : "minmax(6px,.3fr)");
+  let tmpl = colHas.map(h => h ? "minmax(var(--seatmin,0px),1fr)" : "minmax(6px,.3fr)");
   let rIdx = [...Array(rows).keys()], cIdx = [...Array(cols).keys()];
   if(flip){ rIdx.reverse(); cIdx.reverse(); tmpl = tmpl.slice().reverse(); }
   const grp = colGroups(cols, seats);
@@ -407,9 +437,9 @@ function boardHTML({ rows, cols, seats, cell, flip=false, cls="" }){
     out += h;
   }));
   const front = '<div class="front">칠판 (앞)</div>';
-  const grid = `<div class="grid" style="grid-template-columns:${tmpl.join(" ")}">${out}</div>`;
+  const grid = `<div class="gridscroll"><div class="grid" style="grid-template-columns:${tmpl.join(" ")}">${out}</div></div>${colHas.filter(Boolean).length > 5 ? '<div class="mhint noprint">옆으로 밀면 나머지 자리가 보여요</div>' : ""}`;
   const dense = colHas.filter(Boolean).length > 8 ? " dense" : "";
-  return `<div class="board ${cls}${dense}">${flip ? grid + front : front + grid}</div>`;
+  return `<div class="board ${cls}${dense}" style="--rows:${rows}">${flip ? grid + front : front + grid}</div>`;
 }
 function stonesHTML(left, max){
   let s = ""; for(let i=0;i<max;i++) s += `<span class="stone${i < left ? "" : " used"}"></span>`;
