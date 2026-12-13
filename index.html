@@ -238,7 +238,10 @@ table.list th{background:var(--bg-hanji-deep);font-weight:800}
 .edit .cell{align-self:center}
 .board .grid > .seat,.seat.rot,.edit .cell.on.rot{align-self:center}
 .rotlabel{position:fixed;pointer-events:none;background:var(--ink-primary,#2b2622);color:#fff;font-weight:700;font-size:14px;padding:4px 10px;border-radius:8px;z-index:50}
-.edit .cell[data-rotdrag]{cursor:grab;touch-action:none;user-select:none}
+.edit .cell.on{position:relative}
+.rh{position:absolute;right:-1px;bottom:-1px;width:20px;height:20px;background:linear-gradient(135deg,transparent 50%,var(--obang-jeok) 51%);border-bottom-right-radius:6px;cursor:grab;touch-action:none;z-index:2}
+.rh::after{content:"";position:absolute;right:-8px;bottom:-8px;width:34px;height:34px}
+.rh:hover{filter:brightness(1.15)}
 .edit .cell.rotating{cursor:grabbing;box-shadow:0 6px 16px rgba(0,0,0,.18);z-index:3;position:relative}
 .edit .cell.gsel{outline:3px solid var(--obang-hwang);outline-offset:1px}
 .edit .cell.on{cursor:grab}
@@ -303,6 +306,15 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 .seat.vt > *{flex:none;text-align:center}
 .seat.vt .nm{margin:0 4px}
 .cell .cn,.fdesk .cn{display:inline-block;pointer-events:none}
+.etool{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px}
+.etool .vsep{width:2px;align-self:stretch;min-height:36px;background:var(--border-subtle);border-radius:2px}
+.etool .row.tight{gap:6px;flex-wrap:wrap}
+.etool button.sm{padding:6px 12px;min-width:0}
+.gbar{gap:8px;margin:4px 0 8px;padding:8px 12px;background:var(--bg-hanji-deep);border-radius:10px}
+.etip{margin:4px 0 10px}
+.edwrap{padding:14px;margin:-14px}
+.marq{position:fixed;border:2px dashed var(--obang-hwang);background:rgba(224,168,46,.12);pointer-events:none;z-index:60}
+.board.edit .cell.gsel,.fdesk.gsel{outline:3px solid var(--obang-hwang);outline-offset:2px}
 /* 출력 */
 .printhead{display:none}
 @media print{
@@ -338,7 +350,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.6.1";
+const VERSION = "2.7.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -908,7 +920,7 @@ async function swapResult(aId, bId){
 }
 
 function editorHTML(L, seats){
-  if(!["toggle","rotate","group"].includes(T.editMode)) T.editMode = "toggle";
+  if(!["toggle","group"].includes(T.editMode)) T.editMode = "toggle";
   const on = {}; L.cells.forEach(rc => on[rc[0]+","+rc[1]] = true);
   const num = {}; seats.forEach(s => num[s.r+","+s.c] = s.n);
   const mode = T.editMode || "toggle";
@@ -918,30 +930,28 @@ function editorHTML(L, seats){
     if(on[k]){
       const g = L.grp && L.grp[k], rot = L.rot && L.rot[k];
       const st = (g || rot) ? ` style="${g ? `background:${GCOL[(g-1)%8][0]};border-color:${GCOL[(g-1)%8][1]};` : ""}${rot ? rotSty(rot) : ""}"` : "";
-      const act = mode === "rotate" ? "rotcell" : mode === "group" ? "gselect" : "toggle";
-      cells += `<div class="cell on${rot ? " rot" : ""}${rot && isVert(rot) ? " vt" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}"${st} ${mode === "rotate" ? 'data-rotdrag="1"' : 'draggable="true"'} data-dragcell="${k}" data-cellk="${k}" data-act="${act}" data-v="${k}"><span class="cn">${num[k]}</span></div>`;
+      const act = mode === "group" ? "gselect" : "toggle";
+      cells += `<div class="cell on${rot ? " rot" : ""}${rot && isVert(rot) ? " vt" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}"${st} ${mode === "toggle" ? 'draggable="true"' : ""} data-dragcell="${k}" data-cellk="${k}" data-act="${act}" data-v="${k}"><span class="cn">${num[k]}</span>${mode === "toggle" ? `<span class="rh" data-rothandle="1" data-act="rotcell" data-v="${k}" draggable="false" title="잡고 돌리기 (누르면 90도)"></span>` : ""}</div>`;
     } else cells += `<div class="cell" data-cellk="${k}" ${mode === "toggle" ? `data-act="toggle" data-v="${k}"` : ""}></div>`;
   }
   const P = pairMap(seats); const pairs = Object.keys(P).length / 2;
   const groups = new Set(Object.values(L.grp || {}).filter(Boolean)).size;
-  const modes = [["toggle","자리 놓기·빼기"],["rotate","돌리기"],["group","모둠 묶기"]].map(([m,l]) => `<button class="${mode===m?"on":""}" data-act="editMode" data-v="${m}">${l}</button>`).join("");
-  const tip = mode === "toggle" ? "칸을 누르면 자리가 생기거나 없어져요. 자리를 끌어서 다른 칸에 놓으면 옮겨져요."
+  const modes = [["toggle","자리 놓기·옮기기·돌리기"],["group","모둠 묶기"]].map(([m,l]) => `<button class="${mode===m?"on":""}" data-act="editMode" data-v="${m}">${l}</button>`).join("");
+  const tip = mode === "toggle" ? "칸을 누르면 자리가 생기거나 없어져요. 자리를 끌어서 다른 칸에 놓으면 옮겨져요. 오른쪽 아래 세모를 잡고 돌리면 원하는 각도로 돌아가요(15도씩, 세모를 누르면 90도 ↔ 0도)."
     : mode === "rotate" ? "자리를 손가락이나 마우스로 잡고 빙 돌리면 원하는 각도로 돌아가요(15도씩 맞춰져요). 한 번 누르면 90도 ↔ 0도. 거의 세로(60~120도)로 선 자리끼리는 위아래로 붙으면 짝이 돼요."
-    : "같은 모둠으로 묶을 자리를 차례로 누른 뒤 '같은 모둠으로 묶기'를 누르세요.";
-  const gbtn = mode === "group" ? `<div class="row" style="margin-top:8px"><button class="soft" data-act="gmake" ${T.gsel && T.gsel.size >= 2 ? "" : "disabled"}>같은 모둠으로 묶기 (${T.gsel ? T.gsel.size : 0}자리)</button><button class="ghost" data-act="gbreak" ${T.gsel && T.gsel.size ? "" : "disabled"}>모둠 풀기</button><button class="ghost" data-act="gclear">선택 해제</button></div>` : "";
-  return `<div class="seg" style="margin-bottom:10px">${modes}</div>
-    <div class="board edit"><div class="front">칠판 (앞)</div><div class="grid" style="grid-template-columns:repeat(${L.cols},minmax(0,1fr))">${cells}</div></div>
+    : "자리를 누르거나, 빈 곳에서 끌어 네모로 감싸 고른 뒤 '같은 모둠으로 묶기'를 누르세요. (어느 모드에서든 Ctrl+클릭으로 자리를 고르고, Alt+클릭하면 그 모둠이 풀려요.)";
+  const gbtn = (mode === "group" || (T.gsel && T.gsel.size)) ? `<div class="row gbar"><b>${T.gsel ? T.gsel.size : 0}자리 골랐어요</b><button class="soft" data-act="gmake" ${T.gsel && T.gsel.size >= 2 ? "" : "disabled"}>같은 모둠으로 묶기</button><button class="ghost" data-act="gbreak" ${T.gsel && T.gsel.size ? "" : "disabled"}>모둠 풀기</button><button class="ghost" data-act="gclear" ${T.gsel && T.gsel.size ? "" : "disabled"}>선택 해제</button></div>` : "";
+  return `<div class="etool"><div class="seg">${modes}</div><span class="vsep"></span>
+      <div class="row tight"><span class="muted">세로 줄</span><button class="soft sm" data-act="dim" data-v="rows,-1">−</button><b>${L.rows}</b><button class="soft sm" data-act="dim" data-v="rows,1">+</button>
+      <span class="muted" style="margin-left:6px">가로 칸</span><button class="soft sm" data-act="dim" data-v="cols,-1">−</button><b>${L.cols}</b><button class="soft sm" data-act="dim" data-v="cols,1">+</button></div>
+      <span class="vsep"></span><div class="row tight"><button class="ghost" data-act="fill">학생 수만큼 채우기</button><button class="ghost" data-act="clear">모두 지우기</button></div></div>
     ${gbtn}
-    <div class="row" style="margin-top:10px">
-      <span class="muted">세로 줄 수</span><button class="soft" data-act="dim" data-v="rows,-1">−</button><b>${L.rows}</b><button class="soft" data-act="dim" data-v="rows,1">+</button>
-      <span class="muted" style="margin-left:10px">가로 칸 수</span><button class="soft" data-act="dim" data-v="cols,-1">−</button><b>${L.cols}</b><button class="soft" data-act="dim" data-v="cols,1">+</button>
-      <button class="ghost" data-act="fill">학생 수만큼 채우기</button><button class="ghost" data-act="clear">모두 지우기</button>
-    </div>
-    <p class="muted">${tip} 지금 짝 ${pairs}쌍 · 모둠 ${groups}개</p>
-    <button class="wide soft" data-act="lockLayout" ${seats.length ? "" : "disabled"}>배치 확정하기</button>`;
+    <p class="muted etip">${tip} 지금 짝 ${pairs}쌍 · 모둠 ${groups}개</p>
+    <div class="edwrap"><div class="board edit"><div class="front">칠판 (앞)</div><div class="grid" style="grid-template-columns:repeat(${L.cols},minmax(0,1fr))">${cells}</div></div></div>
+    <button class="wide soft" style="margin-top:14px" data-act="lockLayout" ${seats.length ? "" : "disabled"}>배치 확정하기</button>`;
 }
 function freeEditorHTML(L, seats){
-  let mode = T.editMode || "move"; if(mode === "toggle") mode = "move";
+  let mode = T.editMode || "move"; if(mode === "toggle" || mode === "rotate") mode = "move";
   const P = pairMap(seats), byK = {}; seats.forEach(s => byK[fk(s.y, s.x)] = s);
   const xm = L.cells.length ? Math.max(...L.cells.map(c => c[1])) : 0, ym = L.cells.length ? Math.max(...L.cells.map(c => c[0])) : 0;
   const W = Math.max(8, Math.ceil(xm + 2)) + 2 * FP, H = +(Math.max(4, ym + FH + 1.2) + 2 * FP).toFixed(2);
@@ -951,25 +961,21 @@ function freeEditorHTML(L, seats){
     let sty = `left:${((x + FP) / W * 100).toFixed(3)}%;top:${((y + FP) / H * 100).toFixed(3)}%;width:${(FW / W * 100).toFixed(3)}%;height:${(FH / H * 100).toFixed(3)}%;`;
     if(g) sty += `background:${GCOL[(g-1)%8][0]};border-color:${GCOL[(g-1)%8][1]};`;
     if(d) sty += `--rot:${d}deg;`;
-    const act = mode === "rotate" ? `data-act="rotcell" data-rotdrag="1"` : mode === "group" ? `data-act="gselect"` : mode === "del" ? `data-act="delcell"` : `data-fmove="1"`;
-    out += `<div class="fdesk${d ? " rot" : ""}${d && isVert(d) ? " vt" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}" style="${sty}" ${act} data-v="${k}"><span class="cn">${sObj.n || ""}</span></div>`;
+    const act = mode === "group" ? `data-act="gselect"` : mode === "del" ? `data-act="delcell"` : `data-fmove="1"`;
+    out += `<div class="fdesk${d ? " rot" : ""}${d && isVert(d) ? " vt" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}" style="${sty}" ${act} data-v="${k}"><span class="cn">${sObj.n || ""}</span>${mode === "move" ? `<span class="rh" data-rothandle="1" data-act="rotcell" data-v="${k}" draggable="false" title="잡고 돌리기 (누르면 90도)"></span>` : ""}</div>`;
   });
   const pairs = Object.keys(P).length / 2, groups = new Set(Object.values(L.grp || {}).filter(Boolean)).size;
-  const modes = [["move","옮기기"],["rotate","돌리기"],["group","모둠 묶기"],["del","빼기"]].map(([m,l]) => `<button class="${mode===m?"on":""}" data-act="editMode" data-v="${m}">${l}</button>`).join("");
-  const tip = mode === "move" ? "자리를 끌어서 아무 곳에나 놓으세요. 같은 방향 자리 옆에 가까이 대면 딱 붙어서 짝이 돼요."
-    : mode === "rotate" ? "자리를 잡고 빙 돌리면 원하는 각도로 돌아가요(15도씩). 한 번 누르면 90도 ↔ 0도."
-    : mode === "group" ? "같은 모둠으로 묶을 자리를 차례로 누른 뒤 '같은 모둠으로 묶기'를 누르세요."
+  const modes = [["move","옮기기·돌리기"],["group","모둠 묶기"],["del","빼기"]].map(([m,l]) => `<button class="${mode===m?"on":""}" data-act="editMode" data-v="${m}">${l}</button>`).join("");
+  const tip = mode === "move" ? "자리를 끌어서 아무 곳에나 놓으세요. 오른쪽 아래 세모를 잡고 돌리면 원하는 각도로 돌아가요(15도씩, 세모를 누르면 90도 ↔ 0도). 같은 방향 자리 옆에 가까이 대면 딱 붙어서 짝이 돼요. Ctrl+클릭으로 모둠 자리 고르기, Alt+클릭으로 모둠 풀기."
+    : mode === "group" ? "자리를 누르거나, 빈 곳에서 끌어 네모로 감싸 고른 뒤 '같은 모둠으로 묶기'를 누르세요. (어느 모드에서든 Ctrl+클릭으로 자리를 고르고, Alt+클릭하면 그 모둠이 풀려요.)"
     : "없앨 자리를 누르세요.";
-  const gbtn = mode === "group" ? `<div class="row" style="margin-top:8px"><button class="soft" data-act="gmake" ${T.gsel && T.gsel.size >= 2 ? "" : "disabled"}>같은 모둠으로 묶기 (${T.gsel ? T.gsel.size : 0}자리)</button><button class="ghost" data-act="gbreak" ${T.gsel && T.gsel.size ? "" : "disabled"}>모둠 풀기</button><button class="ghost" data-act="gclear">선택 해제</button></div>` : "";
-  return `<div class="seg" style="margin-bottom:10px">${modes}</div>
-    <div class="board edit fedit" data-mode="${mode}"><div class="front">칠판 (앞)</div><div class="gridscroll"><div class="fwrap" style="--W:${W};min-width:${W * 70}px"><div class="fboard" data-fw="${W}" data-fh="${H}" style="aspect-ratio:${W} / ${H}">${out}</div></div></div></div>
+  const gbtn = (mode === "group" || (T.gsel && T.gsel.size)) ? `<div class="row gbar"><b>${T.gsel ? T.gsel.size : 0}자리 골랐어요</b><button class="soft" data-act="gmake" ${T.gsel && T.gsel.size >= 2 ? "" : "disabled"}>같은 모둠으로 묶기</button><button class="ghost" data-act="gbreak" ${T.gsel && T.gsel.size ? "" : "disabled"}>모둠 풀기</button><button class="ghost" data-act="gclear" ${T.gsel && T.gsel.size ? "" : "disabled"}>선택 해제</button></div>` : "";
+  return `<div class="etool"><div class="seg">${modes}</div><span class="vsep"></span>
+      <div class="row tight"><button class="soft" data-act="faddDesk">자리 하나 더</button><button class="ghost" data-act="ffill">학생 수만큼 채우기</button><button class="ghost" data-act="clear">모두 지우기</button><button class="ghost" data-act="fgrid">기본 배치로 다시</button></div></div>
     ${gbtn}
-    <div class="row" style="margin-top:10px">
-      <button class="soft" data-act="faddDesk">자리 하나 더</button>
-      <button class="ghost" data-act="ffill">학생 수만큼 채우기</button><button class="ghost" data-act="clear">모두 지우기</button><button class="ghost" data-act="fgrid">기본 배치로 다시</button>
-    </div>
-    <p class="muted">${tip} 지금 자리 ${seats.length}개 · 짝 ${pairs}쌍 · 모둠 ${groups}개</p>
-    <button class="wide soft" data-act="lockLayout" ${seats.length ? "" : "disabled"}>배치 확정하기</button>`;
+    <p class="muted etip">${tip} 지금 자리 ${seats.length}개 · 짝 ${pairs}쌍 · 모둠 ${groups}개</p>
+    <div class="edwrap"><div class="board edit fedit" data-mode="${mode}"><div class="front">칠판 (앞)</div><div class="gridscroll"><div class="fwrap" style="--W:${W};min-width:${W * 70}px"><div class="fboard" data-fw="${W}" data-fh="${H}" style="aspect-ratio:${W} / ${H}">${out}</div></div></div></div></div>
+    <button class="wide soft" style="margin-top:14px" data-act="lockLayout" ${seats.length ? "" : "disabled"}>배치 확정하기</button>`;
 }
 function freeSpot(L){
   const taken = L.cells;
@@ -1664,6 +1670,14 @@ function teacherHTML(){
 }
 
 function onTeacherClick(e){
+  if(T.marqSkip){ T.marqSkip = false; return; }
+  const dk = (e.ctrlKey || e.metaKey || e.altKey) && e.target.closest && e.target.closest(".board.edit .cell.on,.board.edit .fdesk");
+  if(dk){
+    const k = dk.dataset.v, L = T.layout;
+    if(e.altKey){ const g = L.grp && L.grp[k]; if(g){ for(const kk in L.grp) if(L.grp[kk] === g) delete L.grp[kk]; saveSetup(); } }
+    else { if(T.gsel.has(k)) T.gsel.delete(k); else T.gsel.add(k); }
+    e.preventDefault(); render(); return;
+  }
   const el = e.target.closest("[data-act]"); if(!el) return;
   const act = el.dataset.act, v = el.dataset.v;
   const L = T.layout;
@@ -2004,6 +2018,7 @@ function render(){
     $app.addEventListener("click", onTeacherClick);
     $app.addEventListener("change", onTeacherChange);
     $app.addEventListener("dragstart", e => {
+      if(e.target.closest && e.target.closest("[data-rothandle]")){ e.preventDefault(); return; }
       const el = e.target.closest && e.target.closest("[data-dnd],[data-dragcell]"); if(!el) return;
       T.drag = el.dataset.dnd ? { kind:el.dataset.dnd, id:el.dataset.v } : { kind:"cell", id:el.dataset.dragcell };
       try{ e.dataTransfer.setData("text/plain", T.drag.id); e.dataTransfer.effectAllowed = "move"; }catch(x){}
@@ -2019,8 +2034,37 @@ function render(){
       else swapResult(d.id, el.dataset.v);
     });
     $app.addEventListener("dragend", () => { T.drag = null; });
+    // 모둠 묶기: 빈 곳에서 끌어 네모로 고르기
+    $app.addEventListener("pointerdown", e => {
+      if(T.editMode !== "group" || !e.target.closest) return;
+      const bd = e.target.closest(".edwrap"); if(!bd || e.target.closest(".cell.on,.fdesk,.front,button")) return;
+      const box = document.createElement("div"); box.className = "marq"; document.body.appendChild(box);
+      T.mq = { box, x0:e.clientX, y0:e.clientY, add:e.ctrlKey || e.metaKey || e.shiftKey, moved:false };
+      e.preventDefault();
+    });
+    $app.addEventListener("pointermove", e => {
+      const Q = T.mq; if(!Q) return;
+      if(!Q.moved && Math.hypot(e.clientX - Q.x0, e.clientY - Q.y0) < 6) return;
+      Q.moved = true; Q.x1 = e.clientX; Q.y1 = e.clientY;
+      Object.assign(Q.box.style, { left:Math.min(Q.x0, Q.x1) + "px", top:Math.min(Q.y0, Q.y1) + "px", width:Math.abs(Q.x1 - Q.x0) + "px", height:Math.abs(Q.y1 - Q.y0) + "px" });
+    });
+    const mqEnd = () => {
+      const Q = T.mq; T.mq = null; if(!Q) return; Q.box.remove(); if(!Q.moved) return;
+      const xa = Math.min(Q.x0, Q.x1), xb = Math.max(Q.x0, Q.x1), ya = Math.min(Q.y0, Q.y1), yb = Math.max(Q.y0, Q.y1);
+      if(!Q.add) T.gsel = new Set();
+      document.querySelectorAll(".board.edit .cell.on,.board.edit .fdesk").forEach(d => {
+        const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        if(cx >= xa && cx <= xb && cy >= ya && cy <= yb) T.gsel.add(d.dataset.v);
+      });
+      T.marqSkip = true; setTimeout(() => { T.marqSkip = false; }, 60);
+      render();
+    };
+    $app.addEventListener("pointerup", mqEnd);
+    $app.addEventListener("pointercancel", mqEnd);
     // 자유 배치: 자리 끌어 옮기기
     $app.addEventListener("pointerdown", e => {
+      if(e.ctrlKey || e.metaKey || e.altKey) return;
+      if(e.target.closest && e.target.closest("[data-rothandle]")) return;
       const el = e.target.closest && e.target.closest("[data-fmove]"); if(!el) return;
       const bd = el.closest(".fboard"), br = bd.getBoundingClientRect();
       T.fm = { el, k:el.dataset.v, br, W:+bd.dataset.fw, H:+bd.dataset.fh, x0:e.clientX, y0:e.clientY, l0:parseFloat(el.style.left), t0:parseFloat(el.style.top), moved:false };
@@ -2042,10 +2086,11 @@ function render(){
     $app.addEventListener("pointercancel", fmEnd);
     // 돌리기: 자리를 잡고 빙 돌리면 90도 단위로 맞춰짐
     $app.addEventListener("pointerdown", e => {
-      const el = e.target.closest && e.target.closest("[data-rotdrag]"); if(!el) return;
+      const hd = e.target.closest && e.target.closest("[data-rothandle]"); if(!hd) return;
+      const el = hd.parentElement; e.preventDefault();
       const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
-      T.rd = { el, k:el.dataset.v, cx, cy, a0:Math.atan2(e.clientY - cy, e.clientX - cx), x0:e.clientX, y0:e.clientY, base:rotDeg((T.layout.rot || {})[el.dataset.v]), deg:0, moved:false };
-      try{ el.setPointerCapture(e.pointerId); }catch(x){}
+      T.rd = { el, k:hd.dataset.v, cx, cy, a0:Math.atan2(e.clientY - cy, e.clientX - cx), x0:e.clientX, y0:e.clientY, base:rotDeg((T.layout.rot || {})[el.dataset.v]), deg:0, moved:false };
+      try{ hd.setPointerCapture(e.pointerId); }catch(x){}
     });
     $app.addEventListener("pointermove", e => {
       const R = T.rd; if(!R) return;
