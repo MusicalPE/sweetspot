@@ -284,6 +284,19 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 .cdbox.hot .cdbar i{background:var(--obang-jeok)}
 .cdbox.small{float:right;margin:0 0 0 10px}
 .cdbox.small .cdnum{font-size:44px}
+.fwrap{container-type:inline-size;width:100%}
+.fboard{position:relative;width:100%}
+.seat.fseat{position:absolute;min-height:0;padding:calc(100cqw / var(--W) * .05) calc(100cqw / var(--W) * .07);justify-content:space-between;align-self:auto;margin:0}
+.seat.fseat .no{font-size:calc(100cqw / var(--W) * .085)}
+.seat.fseat .nm{font-size:calc(100cqw / var(--W) * .14)}
+.seat.fseat.rot{transform:rotate(var(--rot))}
+.fedit .fboard{background-image:radial-gradient(circle,var(--border-subtle) 1.2px,transparent 1.4px);background-size:calc(100cqw / var(--W) / 2) calc(100cqw / var(--W) / 2);border:2px dashed var(--border-subtle);border-radius:10px}
+.fdesk{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:calc(100cqw / var(--W) * .16);color:var(--ink-secondary);background:var(--seat-ready-bg);border:2px solid var(--obang-cheong);border-radius:8px;touch-action:none;user-select:none;cursor:grab}
+.fdesk.rot{transform:rotate(var(--rot))}
+.fdesk.gsel{outline:3px solid var(--obang-hwang);outline-offset:2px}
+.fdesk.paired{border-color:var(--obang-jeok)}
+.fdesk.dragging{cursor:grabbing;z-index:5;box-shadow:0 8px 18px rgba(0,0,0,.2)}
+.fedit[data-mode=del] .fdesk{cursor:pointer}
 /* 출력 */
 .printhead{display:none}
 @media print{
@@ -302,6 +315,11 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
   .seat .st{display:none}
   .front{font-size:16px;padding:6px 20px}
   .seat .dot{display:none}
+  .seat.rot{transform:rotate(var(--rot))!important}
+  .seat.fseat{min-height:0!important;padding:4px 6px!important}
+  .seat.fseat .nm{font-size:calc(100cqw / var(--W) * .15)!important}
+  .seat.fseat .no{font-size:calc(100cqw / var(--W) * .08)!important}
+  .fwrap{min-width:0!important}
   .seat.sel{outline:0}
   .front{background:#fff;color:#111;border:2px solid #111}
   .wrap{max-width:none;padding:0}
@@ -314,7 +332,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.5.0";
+const VERSION = "2.6.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -353,7 +371,7 @@ const LS = {
     try{ localStorage.removeItem("sa_"+k); }catch(e){}
   }
 };
-const PREF_KEYS = ["preset","n","layout","max","customLayout","customEdit","history","sound","video","code","method","bidTime","showBidCount"];
+const PREF_KEYS = ["preset","n","layout","max","customLayout","freeLayout","customEdit","history","sound","video","code","method","bidTime","showBidCount"];
 async function loadCloudPrefs(uid){
   const v = await DB.get("users/" + uid + "/prefs");
   CLOUD.uid = uid; CLOUD.cache = {};
@@ -437,7 +455,32 @@ const DB = (() => {
 })();
 
 /* ───────── 자리판 그리기 ───────── */
+const RY = 0.62, FW = 0.94, FH = 0.5, FP = 0.35;
+function isFree(seats){ return seats.some(s => s.x != null); }
+function freeBox(seats){
+  const xs = seats.map(s => s.x), ys = seats.map(s => s.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return { x0, x1, y0, y1, W: x1 - x0 + 1 + 2 * FP, H: y1 - y0 + FH + 2 * FP };
+}
+function freeBoardHTML({ seats, cell, flip, cls, rows }){
+  if(!seats.length) return `<div class="board ${cls}"><div class="front">칠판 (앞)</div></div>`;
+  const B = freeBox(seats), cg = colGroups(Math.max(...seats.map(s => s.c)) + 1, seats);
+  let out = "";
+  seats.forEach(s => {
+    let x = s.x - B.x0, y = s.y - B.y0;
+    if(flip){ x = (B.x1 - B.x0) - x; y = (B.y1 - B.y0) - y; }
+    let h = cell({ ...s, g:(cg[s.c] || 0) % 3 + 1 });
+    let sty = `left:${((x + FP + (1 - FW) / 2) / B.W * 100).toFixed(3)}%;top:${((y + FP) / B.H * 100).toFixed(3)}%;width:${(FW / B.W * 100).toFixed(3)}%;height:${(FH / B.H * 100).toFixed(3)}%;`, ex = " fseat";
+    if(s.grp){ const gc = GCOL[(s.grp - 1) % 8]; sty += `--gbg:${gc[0]};--gbd:${gc[1]};`; ex += " gp"; }
+    const d = rotDeg(s.rot); if(d){ sty += `--rot:${d}deg;`; ex += " rot"; }
+    out += h.replace('<div class="seat', `<div style="${sty}" class="seat${ex}`);
+  });
+  const front = '<div class="front">칠판 (앞)</div>';
+  const fb = `<div class="gridscroll"><div class="fwrap" style="--W:${B.W.toFixed(3)};min-width:${Math.round(B.W * 92)}px"><div class="fboard" style="aspect-ratio:${B.W.toFixed(3)} / ${B.H.toFixed(3)}">${out}</div></div></div>`;
+  return `<div class="board ${cls}" style="--rows:${rows || 4}">${flip ? fb + front : front + fb}</div>`;
+}
 function boardHTML({ rows, cols, seats, cell, flip=false, cls="" }){
+  if(isFree(seats)) return freeBoardHTML({ seats, cell, flip, cls, rows });
   const map = {}; seats.forEach(s => map[s.r + "," + s.c] = s);
   const colHas = Array(cols).fill(false); seats.forEach(s => { if(s.c < cols) colHas[s.c] = true; });
   let tmpl = colHas.map(h => h ? "minmax(var(--seatmin,0px),1fr)" : "minmax(6px,.3fr)");
@@ -499,7 +542,8 @@ const PRESETS = [
   { id:"single4", label:"1인 4줄", k:4 },
   { id:"single5", label:"1인 5줄", k:5 },
   { id:"single6", label:"1인 6줄", k:6 },
-  { id:"custom", label:"직접 배치" }
+  { id:"custom", label:"직접 배치" },
+  { id:"free", label:"자유 배치" }
 ];
 function genLayout(presetId, n){
   const P = PRESETS.find(p => p.id === presetId) || PRESETS[0];
@@ -511,14 +555,30 @@ function genLayout(presetId, n){
   for(let r=0; r<rows && cells.length<n; r++) for(const c of seatCols){ if(cells.length < n) cells.push([r, c]); }
   return { rows, cols, cells };
 }
+const fk = (y, x) => (+y.toFixed(2)) + "," + (+x.toFixed(2));
+function toFree(L){
+  if(L.free) return L;
+  const mv = o => { const n = {}; for(const k in (o || {})){ const [r,c] = k.split(",").map(Number); n[fk(r * RY, c)] = o[k]; } return n; };
+  return { free:true, rows:L.rows, cols:L.cols, cells:L.cells.map(([r,c]) => [+(r * RY).toFixed(2), c]), rot:mv(L.rot), grp:mv(L.grp) };
+}
 function trimLayout(L){
   if(!L.cells.length) return L;
+  if(L.free){
+    const y0 = Math.min(...L.cells.map(x => x[0])), x0 = Math.min(...L.cells.map(x => x[1]));
+    const mv = o => { const n = {}; for(const k in (o || {})){ const [y,x] = k.split(",").map(Number); n[fk(y - y0, x - x0)] = o[k]; } return n; };
+    const cells = L.cells.map(([y,x]) => [+(y - y0).toFixed(2), +(x - x0).toFixed(2)]);
+    return { free:true, rows: Math.round(Math.max(...cells.map(x => x[0])) / RY) + 1, cols: Math.round(Math.max(...cells.map(x => x[1]))) + 1, cells, rot:mv(L.rot), grp:mv(L.grp) };
+  }
   const rs = L.cells.map(x => x[0]), cs = L.cells.map(x => x[1]);
   const r0 = Math.min(...rs), c0 = Math.min(...cs);
   const mv = o => { const n = {}; for(const k in (o || {})){ const [r,c] = k.split(",").map(Number); n[(r-r0)+","+(c-c0)] = o[k]; } return n; };
   return { rows: Math.max(...rs) - r0 + 1, cols: Math.max(...cs) - c0 + 1, cells: L.cells.map(([r,c]) => [r - r0, c - c0]), rot: mv(L.rot), grp: mv(L.grp) };
 }
 function layoutSeats(L){
+  if(L.free) return L.cells.slice().sort((a,b) => Math.round(a[0] / (RY / 2)) - Math.round(b[0] / (RY / 2)) || a[1]-b[1]).map((yx, i) => {
+    const k = fk(yx[0], yx[1]);
+    return { id:"s"+(i+1), n:i+1, r:Math.max(0, Math.round(yx[0] / RY)), c:Math.max(0, Math.round(yx[1])), x:yx[1], y:yx[0], rot:rotDeg(L.rot && L.rot[k]), grp:(L.grp && L.grp[k]) || 0 };
+  });
   return L.cells.slice().sort((a,b) => a[0]-b[0] || a[1]-b[1]).map((rc, i) => {
     const k = rc[0] + "," + rc[1];
     return { id:"s"+(i+1), n:i+1, r:rc[0], c:rc[1], rot:rotDeg(L.rot && L.rot[k]), grp:(L.grp && L.grp[k]) || 0 };
@@ -537,7 +597,25 @@ function rotDeg(v){ if(v === true || v === 1) return 90; v = +v || 0; v = ((v % 
 function rotSty(v){ const d = rotDeg(v); if(!d) return ""; const r = d * Math.PI / 180, sn = Math.abs(Math.sin(r)), cs = Math.abs(Math.cos(r));
   return `--rot:${d}deg;margin-block:calc(${(sn * 50).toFixed(2)}% - ${(17 * (1 - cs)).toFixed(1)}px);`; }
 function isVert(v){ const a = Math.abs(rotDeg(v)) % 180; return a >= 60 && a <= 120; }
+function pairMapFree(seats){
+  const P = {}, ctr = s => [s.x + 0.5, s.y + FH / 2];
+  seats.slice().sort((a,b) => a.y - b.y || a.x - b.x).forEach(s => {
+    if(P[s.id]) return;
+    const a = rotDeg(s.rot) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), [sx, sy] = ctr(s);
+    let best = null, be = 1;
+    seats.forEach(o => {
+      if(o === s || P[o.id]) return;
+      const dd = Math.abs(((rotDeg(o.rot) - rotDeg(s.rot)) % 180 + 270) % 180 - 90); if(dd > 25) return;
+      const [ox, oy] = ctr(o), dx = ox - sx, dy = oy - sy, al = dx * ux + dy * uy, pe = -dx * uy + dy * ux;
+      if(al < 0.7 || al > 1.35 || Math.abs(pe) > 0.3) return;
+      const e = Math.abs(al - 1) + Math.abs(pe); if(e < be){ be = e; best = o; }
+    });
+    if(best){ P[s.id] = best.id; P[best.id] = s.id; }
+  });
+  return P;
+}
 function pairMap(seats){
+  if(isFree(seats)) return pairMapFree(seats);
   const at = {}; seats.forEach(s => at[s.r + "," + s.c] = s);
   const P = {};
   seats.slice().sort((a,b) => a.r-b.r || a.c-b.c).forEach(s => {
@@ -581,7 +659,8 @@ function loadTeacherPrefs(){
   if(!T.layout || !T.layout.cells) T.layout = genLayout(T.preset, T.n);
 }
 
-function saveSetup(){ if(T.preset === "custom") LS.set("customLayout", T.layout); LS.set("preset", T.preset); LS.set("n", T.n); LS.set("layout", T.layout); LS.set("max", T.maxStones); }
+const isUserP = p => p === "custom" || p === "free";
+function saveSetup(){ if(T.preset === "custom") LS.set("customLayout", T.layout); if(T.preset === "free") LS.set("freeLayout", T.layout); LS.set("preset", T.preset); LS.set("n", T.n); LS.set("layout", T.layout); LS.set("max", T.maxStones); }
 function rs(){
   const r = T.room || {};
   return { meta:r.meta||{}, seats:r.seats||{}, cur:r.current||{}, students:r.students||{}, ledger:r.ledger||{},
@@ -606,7 +685,7 @@ function leaveRoomLocal(){ if(T.off) T.off(); T.off = null; T.code = null; T.roo
 async function createRoom(){
   if(T.busy) return; T.busy = true; render();
   try{
-    if(T.preset === "custom"){ T.layout = trimLayout(T.layout); T.customEdit = false; LS.set("customEdit", false); saveSetup(); }
+    if(isUserP(T.preset)){ T.layout = trimLayout(T.layout); T.customEdit = false; LS.set("customEdit", false); saveSetup(); }
     const seats = layoutSeats(T.layout);
     if(!seats.length){ alert("자리가 하나도 없어요."); return; }
     let code = "";
@@ -614,7 +693,7 @@ async function createRoom(){
     const NOCONN = "데이터베이스에 연결하지 못했어요. 파이어베이스 Realtime Database가 만들어져 있는지, config.js 의 databaseURL 주소가 데이터베이스 화면 맨 위 주소와 같은지 확인해 주세요.";
     for(let i=0;i<20;i++){ const c = String(1000 + rand(9000)); const ex = await slow(DB.get("rooms/" + c + "/meta"), NOCONN); if(!ex){ code = c; break; } }
     if(!code) throw new Error("방 번호를 만들지 못했어요. 다시 눌러 주세요.");
-    const seatObj = {}; seats.forEach(s => seatObj[s.id] = { n:s.n, r:s.r, c:s.c, rot:s.rot || 0, grp:s.grp || 0, st:"ready" });
+    const seatObj = {}; seats.forEach(s => seatObj[s.id] = { n:s.n, r:s.r, c:s.c, rot:s.rot || 0, grp:s.grp || 0, ...(s.x != null ? { x:s.x, y:s.y } : {}), st:"ready" });
     const nums = {}; (T.roster.length ? T.roster.map(p => p.no) : [...Array(T.n).keys()].map(i => i + 1)).forEach(no => nums["n" + no] = { no });
     await slow(DB.set("rooms/" + code, {
       meta:{ teacher:DB.uid, status:"lobby", maxStones:T.maxStones, rows:T.layout.rows, cols:T.layout.cols, round:0, locked:false, created:Date.now(), v:VERSION },
@@ -797,7 +876,7 @@ function resultFromRoom(){
   return {
     id: "h" + (meta.created || Date.now()), date: new Date().toISOString(), code: T.code, method:"auction",
     rows: meta.rows, cols: meta.cols, unseated: meta.unseated || [],
-    seats: seatsFromRoom(seats).map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, rot:s.rot || 0, grp:s.grp || 0, u:(results[s.id]||{}).u || "", sid:(results[s.id]||{}).sid || "", no:(results[s.id]||{}).no || null, name:(results[s.id]||{}).name || "", by:(results[s.id]||{}).by || "" }))
+    seats: seatsFromRoom(seats).map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, rot:s.rot || 0, grp:s.grp || 0, ...(s.x != null ? { x:s.x, y:s.y } : {}), u:(results[s.id]||{}).u || "", sid:(results[s.id]||{}).sid || "", no:(results[s.id]||{}).no || null, name:(results[s.id]||{}).name || "", by:(results[s.id]||{}).by || "" }))
   };
 }
 function saveHistory(res){
@@ -823,6 +902,7 @@ async function swapResult(aId, bId){
 }
 
 function editorHTML(L, seats){
+  if(!["toggle","rotate","group"].includes(T.editMode)) T.editMode = "toggle";
   const on = {}; L.cells.forEach(rc => on[rc[0]+","+rc[1]] = true);
   const num = {}; seats.forEach(s => num[s.r+","+s.c] = s.n);
   const mode = T.editMode || "toggle";
@@ -854,6 +934,67 @@ function editorHTML(L, seats){
     <p class="muted">${tip} 지금 짝 ${pairs}쌍 · 모둠 ${groups}개</p>
     <button class="wide soft" data-act="lockLayout" ${seats.length ? "" : "disabled"}>배치 확정하기</button>`;
 }
+function freeEditorHTML(L, seats){
+  let mode = T.editMode || "move"; if(mode === "toggle") mode = "move";
+  const P = pairMap(seats), byK = {}; seats.forEach(s => byK[fk(s.y, s.x)] = s);
+  const xm = L.cells.length ? Math.max(...L.cells.map(c => c[1])) : 0, ym = L.cells.length ? Math.max(...L.cells.map(c => c[0])) : 0;
+  const W = Math.max(8, Math.ceil(xm + 2)) + 2 * FP, H = +(Math.max(4, ym + FH + 1.2) + 2 * FP).toFixed(2);
+  let out = "";
+  L.cells.forEach(([y, x]) => {
+    const k = fk(y, x), sObj = byK[k] || {}, g = L.grp && L.grp[k], d = rotDeg(L.rot && L.rot[k]);
+    let sty = `left:${((x + FP) / W * 100).toFixed(3)}%;top:${((y + FP) / H * 100).toFixed(3)}%;width:${(FW / W * 100).toFixed(3)}%;height:${(FH / H * 100).toFixed(3)}%;`;
+    if(g) sty += `background:${GCOL[(g-1)%8][0]};border-color:${GCOL[(g-1)%8][1]};`;
+    if(d) sty += `--rot:${d}deg;`;
+    const act = mode === "rotate" ? `data-act="rotcell" data-rotdrag="1"` : mode === "group" ? `data-act="gselect"` : mode === "del" ? `data-act="delcell"` : `data-fmove="1"`;
+    out += `<div class="fdesk${d ? " rot" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}" style="${sty}" ${act} data-v="${k}">${sObj.n || ""}</div>`;
+  });
+  const pairs = Object.keys(P).length / 2, groups = new Set(Object.values(L.grp || {}).filter(Boolean)).size;
+  const modes = [["move","옮기기"],["rotate","돌리기"],["group","모둠 묶기"],["del","빼기"]].map(([m,l]) => `<button class="${mode===m?"on":""}" data-act="editMode" data-v="${m}">${l}</button>`).join("");
+  const tip = mode === "move" ? "자리를 끌어서 아무 곳에나 놓으세요. 같은 방향 자리 옆에 가까이 대면 딱 붙어서 짝이 돼요."
+    : mode === "rotate" ? "자리를 잡고 빙 돌리면 원하는 각도로 돌아가요(15도씩). 한 번 누르면 90도 ↔ 0도."
+    : mode === "group" ? "같은 모둠으로 묶을 자리를 차례로 누른 뒤 '같은 모둠으로 묶기'를 누르세요."
+    : "없앨 자리를 누르세요.";
+  const gbtn = mode === "group" ? `<div class="row" style="margin-top:8px"><button class="soft" data-act="gmake" ${T.gsel && T.gsel.size >= 2 ? "" : "disabled"}>같은 모둠으로 묶기 (${T.gsel ? T.gsel.size : 0}자리)</button><button class="ghost" data-act="gbreak" ${T.gsel && T.gsel.size ? "" : "disabled"}>모둠 풀기</button><button class="ghost" data-act="gclear">선택 해제</button></div>` : "";
+  return `<div class="seg" style="margin-bottom:10px">${modes}</div>
+    <div class="board edit fedit" data-mode="${mode}"><div class="front">칠판 (앞)</div><div class="gridscroll"><div class="fwrap" style="--W:${W};min-width:${W * 70}px"><div class="fboard" data-fw="${W}" data-fh="${H}" style="aspect-ratio:${W} / ${H}">${out}</div></div></div></div>
+    ${gbtn}
+    <div class="row" style="margin-top:10px">
+      <button class="soft" data-act="faddDesk">자리 하나 더</button>
+      <button class="ghost" data-act="ffill">학생 수만큼 채우기</button><button class="ghost" data-act="clear">모두 지우기</button><button class="ghost" data-act="fgrid">기본 배치로 다시</button>
+    </div>
+    <p class="muted">${tip} 지금 자리 ${seats.length}개 · 짝 ${pairs}쌍 · 모둠 ${groups}개</p>
+    <button class="wide soft" data-act="lockLayout" ${seats.length ? "" : "disabled"}>배치 확정하기</button>`;
+}
+function freeSpot(L){
+  const taken = L.cells;
+  for(let r = 0; r < 40; r++) for(let c = 0; c < 12; c++){
+    const y = +(r * RY).toFixed(2), x = c;
+    if(!taken.some(([ty, tx]) => Math.abs(ty - y) < FH + 0.05 && Math.abs(tx - x) < 0.98)) return [y, x];
+  }
+  return [0, 0];
+}
+function freeMove(k, x, y){
+  const L = T.layout, i = L.cells.findIndex(c => fk(c[0], c[1]) === k); if(i < 0) return;
+  x = Math.max(0, Math.round(x * 20) / 20); y = Math.max(0, Math.round(y * 20) / 20);
+  // 자석: 같은 각도의 자리 옆(짝 자리)에 가까우면 딱 붙이기, 줄 맞추기
+  const d = rotDeg(L.rot && L.rot[k]), a = d * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a);
+  let best = null, be = 0.32, ay = null;
+  L.cells.forEach((c, j) => {
+    if(j === i) return; const ok = fk(c[0], c[1]); if(Math.abs(((rotDeg(L.rot && L.rot[ok]) - d) % 180 + 270) % 180 - 90) > 3) return;
+    for(const sg of [1, -1]){
+      const tx = c[1] + sg * ux, ty = c[0] + sg * uy, e = Math.hypot(tx - x, ty - y);
+      if(e < be && !L.cells.some((o, m) => m !== i && Math.hypot(o[1] - tx, o[0] - ty) < 0.45)){ be = e; best = [tx, ty]; }
+    }
+    if(Math.abs(c[0] - y) < 0.08) ay = c[0];
+  });
+  if(best){ x = best[0]; y = best[1]; } else if(ay != null) y = ay;
+  x = Math.max(0, +x.toFixed(2)); y = Math.max(0, +y.toFixed(2));
+  let nk = fk(y, x); if(nk !== k && L.cells.some(c => fk(c[0], c[1]) === nk)){ x = +(x + 0.05).toFixed(2); nk = fk(y, x); }
+  L.cells[i] = [y, x];
+  L.rot = L.rot || {}; L.grp = L.grp || {};
+  if(nk !== k){ if(L.rot[k] != null){ L.rot[nk] = L.rot[k]; delete L.rot[k]; } if(L.grp[k] != null){ L.grp[nk] = L.grp[k]; delete L.grp[k]; } }
+  saveSetup();
+}
 function delCellKeys(L, k){ if(L.rot) delete L.rot[k]; if(L.grp) delete L.grp[k]; }
 function moveCell(from, to){
   const L = T.layout; if(from === to) return;
@@ -875,7 +1016,7 @@ function normSex(v){ v = String(v == null ? "" : v).trim().toLowerCase(); if(/^(
 function rid(){ return "p" + Math.random().toString(36).slice(2, 9); }
 function saveRoster(){
   LS.set("roster", T.roster);
-  if(T.roster.length){ T.n = T.roster.length; if(T.preset !== "custom") T.layout = genLayout(T.preset, T.n); saveSetup(); }
+  if(T.roster.length){ T.n = T.roster.length; if(!isUserP(T.preset)) T.layout = genLayout(T.preset, T.n); saveSetup(); }
 }
 function rowsToRoster(rows){
   rows = rows.filter(r => r && r.some(x => String(x == null ? "" : x).trim() !== ""));
@@ -1204,17 +1345,21 @@ function swapIn(list, aId, bId, keys){
 /* 선생님 화면 그리기 */
 function tSetup(){
   const L = T.layout; const seats = layoutSeats(L);
-  const custom = T.preset === "custom";
+  const custom = isUserP(T.preset);
   const segP = PRESETS.map(p => `<button class="${T.preset===p.id?"on":""}" data-act="preset" data-v="${p.id}">${p.label}</button>`).join("");
   const plain = s => `<div class="seat g${s.g}"><div class="no">${s.n}번</div><div class="nm">&nbsp;</div></div>`;
   let preview;
-  if(custom && T.customEdit) preview = editorHTML(L, seats);
+  if(custom && T.customEdit){
+    if(T.preset === "free" && !L.free){ T.layout = toFree(L); saveSetup(); return tSetup(); }
+    if(T.preset === "custom" && L.free){ T.layout = genLayout("pair3", T.n); saveSetup(); return tSetup(); }
+    preview = T.preset === "free" ? freeEditorHTML(L, seats) : editorHTML(L, seats);
+  }
   else if(custom){
     preview = boardHTML({ rows:L.rows, cols:L.cols, seats, cell:plain })
-      + `<div class="row" style="margin-top:12px"><button class="ghost" data-act="editLayout">배치 다시 고치기</button><span class="muted">직접 만든 배치예요.</span></div>`;
+      + `<div class="row" style="margin-top:12px"><button class="ghost" data-act="editLayout">배치 다시 고치기</button><span class="muted">${T.preset === "free" ? "자유롭게 놓은 배치예요." : "직접 만든 배치예요."}</span></div>`;
   } else {
     preview = boardHTML({ rows:L.rows, cols:L.cols, seats, cell:plain })
-      + `<div class="row" style="margin-top:12px"><button class="ghost" data-act="presetEdit">이 배치를 고쳐서 쓰기</button><span class="muted">자리를 옮기거나 돌리고, 모둠으로 묶을 수 있어요.</span></div>`;
+      + `<div class="row" style="margin-top:12px"><button class="ghost" data-act="presetEdit">칸에 맞춰 고쳐 쓰기</button><button class="ghost" data-act="presetFree">자유롭게 놓아 고쳐 쓰기</button><span class="muted">자리를 옮기거나 돌리고, 모둠으로 묶을 수 있어요.</span></div>`;
   }
   const diff = seats.length - T.n;
   const warn = diff < 0 ? `<div class="warnline">자리가 ${-diff}개 모자라요. 자리를 더 만들어 주세요.</div>` : diff > 0 ? `<div class="muted">자리 ${seats.length}개 · 학생보다 ${diff}개 많아요(빈자리로 남아요).</div>` : `<div class="muted">자리 ${seats.length}개</div>`;
@@ -1518,10 +1663,11 @@ function onTeacherClick(e){
   const L = T.layout;
   switch(act){
     case "preset": {
-      if(T.preset === "custom") LS.set("customLayout", T.layout);
-      T.preset = v;
-      if(v !== "custom") T.layout = genLayout(v, T.n);
-      else { const saved = LS.get("customLayout", null); if(saved && saved.cells){ T.layout = saved; } else { T.layout = JSON.parse(JSON.stringify(T.layout)); T.customEdit = true; } }
+      saveSetup();
+      const base = T.layout.free ? genLayout("pair3", T.n) : JSON.parse(JSON.stringify(T.layout));
+      T.preset = v; T.gsel = new Set(); T.editMode = v === "free" ? "move" : "toggle";
+      if(!isUserP(v)) T.layout = genLayout(v, T.n);
+      else { const saved = LS.get(v === "free" ? "freeLayout" : "customLayout", null); if(saved && saved.cells && !!saved.free === (v === "free")){ T.layout = saved; } else { T.layout = v === "free" ? toFree(base) : base; T.customEdit = true; } }
       LS.set("customEdit", T.customEdit); saveSetup(); render(); break;
     }
     case "lockLayout": T.layout = trimLayout(T.layout); T.customEdit = false; LS.set("customEdit", false); saveSetup(); render(); break;
@@ -1529,12 +1675,17 @@ function onTeacherClick(e){
     case "stones": T.maxStones = +v; saveSetup(); render(); break;
     case "toggle": { const [r,c] = v.split(",").map(Number); const i = L.cells.findIndex(x => x[0]===r && x[1]===c); if(i >= 0){ L.cells.splice(i,1); delCellKeys(L, v); T.gsel.delete(v); } else L.cells.push([r,c]); saveSetup(); render(); break; }
     case "rotcell": { if(T.rotSkip){ T.rotSkip = false; break; } L.rot = L.rot || {}; if(rotDeg(L.rot[v])) delete L.rot[v]; else L.rot[v] = 90; saveSetup(); render(); break; }
+    case "faddDesk": { L.cells.push(freeSpot(L)); saveSetup(); render(); break; }
+    case "ffill": { while(L.cells.length < T.n) L.cells.push(freeSpot(L)); saveSetup(); render(); break; }
+    case "fgrid": { if(!confirm("지금 만든 배치를 지우고 기본 배치(2인 3줄)로 다시 시작할까요?")) break; T.layout = toFree(genLayout("pair3", T.n)); T.gsel = new Set(); saveSetup(); render(); break; }
+    case "delcell": { const i = L.cells.findIndex(c => fk(c[0], c[1]) === v); if(i >= 0){ L.cells.splice(i, 1); delCellKeys(L, v); T.gsel.delete(v); saveSetup(); render(); } break; }
     case "gselect": { if(T.gsel.has(v)) T.gsel.delete(v); else T.gsel.add(v); render(); break; }
     case "gmake": { L.grp = L.grp || {}; const used = new Set(Object.values(L.grp)); let g = 1; while(used.has(g)) g++; T.gsel.forEach(k => L.grp[k] = g); T.gsel = new Set(); saveSetup(); render(); break; }
     case "gbreak": { L.grp = L.grp || {}; T.gsel.forEach(k => delete L.grp[k]); T.gsel = new Set(); saveSetup(); render(); break; }
     case "gclear": T.gsel = new Set(); render(); break;
     case "editMode": T.editMode = v; T.gsel = new Set(); render(); break;
-    case "presetEdit": T.layout = JSON.parse(JSON.stringify(T.layout)); T.preset = "custom"; T.customEdit = true; LS.set("customEdit", true); saveSetup(); render(); break;
+    case "presetFree": T.layout = toFree(JSON.parse(JSON.stringify(T.layout))); T.preset = "free"; T.editMode = "move"; T.gsel = new Set(); T.customEdit = true; LS.set("customEdit", true); saveSetup(); render(); break;
+    case "presetEdit": T.layout = JSON.parse(JSON.stringify(T.layout)); T.preset = "custom"; T.editMode = "toggle"; T.gsel = new Set(); T.customEdit = true; LS.set("customEdit", true); saveSetup(); render(); break;
     case "tab": e.preventDefault(); T.showSettings = true; T.setTab = v === "seat" ? "basic" : v; render(); break;
     case "setTab": T.setTab = v; render(); break;
     case "method": T.method = v; LS.set("method", v); render(); break;
@@ -1552,7 +1703,7 @@ function onTeacherClick(e){
     case "condSex": T.cond.sex = v; LS.set("cond", T.cond); render(); break;
     case "condAdd": { const a = document.getElementById(v + "A").value, b = document.getElementById(v + "B").value, sc = document.getElementById(v + "S").value; if(a === b){ alert("서로 다른 두 친구를 골라 주세요."); break; } const other = v === "avoid" ? "together" : "avoid"; if(T.cond[other].some(x => (x.a===a&&x.b===b)||(x.a===b&&x.b===a))){ alert("반대 조건에 이미 들어 있는 두 친구예요."); break; } if(!T.cond[v].some(x => (x.a===a&&x.b===b)||(x.a===b&&x.b===a))) T.cond[v].push({ a, b, scope:sc }); LS.set("cond", T.cond); render(); break; }
     case "condDel": { const [k, i] = v.split(","); T.cond[k].splice(+i, 1); LS.set("cond", T.cond); render(); break; }
-    case "plan": { if(T.preset === "custom" && T.customEdit){ T.layout = trimLayout(T.layout); T.customEdit = false; LS.set("customEdit", false); saveSetup(); } T.draft = planSeats(); T.draftDetail = false; T.swapSel = null; render(); break; }
+    case "plan": { if(isUserP(T.preset) && T.customEdit){ T.layout = trimLayout(T.layout); T.customEdit = false; LS.set("customEdit", false); saveSetup(); } T.draft = planSeats(); T.draftDetail = false; T.swapSel = null; render(); break; }
     case "draftAgain": stopReveal(); T.draft = planSeats(); T.swapSel = null; render(); break;
     case "draftBack": stopReveal(); T.draft = null; T.swapSel = null; render(); break;
     case "draftDetail": T.draftDetail = !T.draftDetail; render(); break;
@@ -1560,7 +1711,7 @@ function onTeacherClick(e){
     case "draftRevealAll": stopReveal(); T.draft.seats.forEach(s => { if(s.name) T.draft.shown.add(s.id); }); T.draft.last = null; beep(880, 0.35, 0.12); render(); break;
     case "dreveal": if(!T.revealTimer) revealSeat(v); break;
     case "dswap": { if(T.revealTimer) break; if(!T.swapSel){ T.swapSel = v; render(); break; } if(T.swapSel !== v) swapIn(T.draft.seats, T.swapSel, v, ["sid","no","name","sex"]); T.swapSel = null; render(); break; }
-    case "draftSave": { stopReveal(); const D = T.draft; if(D.seats.some(s => s.name && !D.shown.has(s.id)) && !confirm("아직 공개하지 않은 자리가 있어요. 그래도 확정할까요?")) break; const rec = { id:"h" + Date.now(), date:new Date().toISOString(), method:"cond", rows:D.rows, cols:D.cols, unseated:D.unseated, seats:D.seats.map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, rot:s.rot || 0, grp:s.grp || 0, no:s.no != null ? s.no : null, name:s.no != null ? s.no + "번" : "", by:s.no != null ? "cond" : "" })) }; saveHistory(rec); T.draft = null; T.histView = rec; T.swapSel = null; render(); break; }
+    case "draftSave": { stopReveal(); const D = T.draft; if(D.seats.some(s => s.name && !D.shown.has(s.id)) && !confirm("아직 공개하지 않은 자리가 있어요. 그래도 확정할까요?")) break; const rec = { id:"h" + Date.now(), date:new Date().toISOString(), method:"cond", rows:D.rows, cols:D.cols, unseated:D.unseated, seats:D.seats.map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, rot:s.rot || 0, grp:s.grp || 0, ...(s.x != null ? { x:s.x, y:s.y } : {}), no:s.no != null ? s.no : null, name:s.no != null ? s.no + "번" : "", by:s.no != null ? "cond" : "" })) }; saveHistory(rec); T.draft = null; T.histView = rec; T.swapSel = null; render(); break; }
     case "dim": { const [k, d] = v.split(","); L[k] = Math.max(1, Math.min(14, L[k] + (+d))); L.cells = L.cells.filter(x => x[0] < L.rows && x[1] < L.cols); saveSetup(); render(); break; }
     case "fill": { L.rot = {}; L.grp = {}; L.cells = []; for(let r=0;r<L.rows && L.cells.length<T.n;r++) for(let c=0;c<L.cols && L.cells.length<T.n;c++) L.cells.push([r,c]); saveSetup(); render(); break; }
     case "clear": L.cells = []; L.rot = {}; L.grp = {}; T.gsel = new Set(); saveSetup(); render(); break;
@@ -1615,7 +1766,7 @@ function onTeacherChange(e){
   if(e.target.dataset && e.target.dataset.act === "r7sel"){ T.cond[e.target.dataset.v] = e.target.value; LS.set("cond", T.cond); return; }
   if(e.target.id === "rFile" && e.target.files && e.target.files[0]){ rosterFile(e.target.files[0]); e.target.value = ""; return; }
   if(e.target.dataset && e.target.dataset.act === "condFlag"){ T.cond[e.target.dataset.v] = e.target.checked; LS.set("cond", T.cond); render(); return; }
-  if(e.target.id === "nIn"){ T.n = Math.max(1, Math.min(60, Math.floor(+e.target.value || 1))); if(T.preset !== "custom") T.layout = genLayout(T.preset, T.n); saveSetup(); render(); }
+  if(e.target.id === "nIn"){ T.n = Math.max(1, Math.min(60, Math.floor(+e.target.value || 1))); if(!isUserP(T.preset)) T.layout = genLayout(T.preset, T.n); saveSetup(); render(); }
   if(e.target.dataset.act === "showBidCount"){ T.showBidCount = e.target.checked; LS.set("showBidCount", T.showBidCount); render(); return; }
   if(e.target.dataset.act === "bidTime"){ T.bidTime = +e.target.value || 0; LS.set("bidTime", T.bidTime); render(); return; }
   if(e.target.dataset.act === "sound"){ T.sound = e.target.checked; LS.set("sound", T.sound); }
@@ -1862,6 +2013,27 @@ function render(){
       else swapResult(d.id, el.dataset.v);
     });
     $app.addEventListener("dragend", () => { T.drag = null; });
+    // 자유 배치: 자리 끌어 옮기기
+    $app.addEventListener("pointerdown", e => {
+      const el = e.target.closest && e.target.closest("[data-fmove]"); if(!el) return;
+      const bd = el.closest(".fboard"), br = bd.getBoundingClientRect();
+      T.fm = { el, k:el.dataset.v, br, W:+bd.dataset.fw, H:+bd.dataset.fh, x0:e.clientX, y0:e.clientY, l0:parseFloat(el.style.left), t0:parseFloat(el.style.top), moved:false };
+      try{ el.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault();
+    });
+    $app.addEventListener("pointermove", e => {
+      const M = T.fm; if(!M) return;
+      if(!M.moved && Math.hypot(e.clientX - M.x0, e.clientY - M.y0) < 4) return;
+      M.moved = true; M.el.classList.add("dragging");
+      M.el.style.left = (M.l0 + (e.clientX - M.x0) / M.br.width * 100) + "%";
+      M.el.style.top = (M.t0 + (e.clientY - M.y0) / M.br.height * 100) + "%";
+    });
+    const fmEnd = () => {
+      const M = T.fm; T.fm = null; if(!M || !M.moved) return;
+      freeMove(M.k, parseFloat(M.el.style.left) / 100 * M.W - FP, parseFloat(M.el.style.top) / 100 * M.H - FP);
+      lastHTML = ""; render();
+    };
+    $app.addEventListener("pointerup", fmEnd);
+    $app.addEventListener("pointercancel", fmEnd);
     // 돌리기: 자리를 잡고 빙 돌리면 90도 단위로 맞춰짐
     $app.addEventListener("pointerdown", e => {
       const el = e.target.closest && e.target.closest("[data-rotdrag]"); if(!el) return;
