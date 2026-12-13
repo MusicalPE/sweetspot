@@ -44,7 +44,7 @@
             "$uid": {
               ".read": "auth != null && auth.uid === $uid",
               ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $code + '/current/open').val() === true && root.child('rooms/' + $code + '/current/key').val() === $round && root.child('rooms/' + $code + '/students/' + $uid).exists()",
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && ((!root.child('rooms/' + $code + '/ledger/' + $uid).exists() && newData.val() <= root.child('rooms/' + $code + '/meta/maxStones').val()) || (root.child('rooms/' + $code + '/ledger/' + $uid).exists() && newData.val() <= root.child('rooms/' + $code + '/meta/maxStones').val() - root.child('rooms/' + $code + '/ledger/' + $uid).val()))"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && (!root.child('rooms/' + $code + '/meta/maxBid').exists() || root.child('rooms/' + $code + '/meta/maxBid').val() === 0 || newData.val() <= root.child('rooms/' + $code + '/meta/maxBid').val()) && ((!root.child('rooms/' + $code + '/ledger/' + $uid).exists() && newData.val() <= root.child('rooms/' + $code + '/meta/maxStones').val()) || (root.child('rooms/' + $code + '/ledger/' + $uid).exists() && newData.val() <= root.child('rooms/' + $code + '/meta/maxStones').val() - root.child('rooms/' + $code + '/ledger/' + $uid).val()))"
             }
           }
         },

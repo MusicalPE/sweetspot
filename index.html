@@ -350,7 +350,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.7.1";
+const VERSION = "2.8.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -389,7 +389,7 @@ const LS = {
     try{ localStorage.removeItem("sa_"+k); }catch(e){}
   }
 };
-const PREF_KEYS = ["preset","n","layout","max","customLayout","freeLayout","customEdit","history","sound","video","code","method","bidTime","showBidCount"];
+const PREF_KEYS = ["preset","n","layout","max","customLayout","freeLayout","customEdit","history","sound","video","code","method","bidTime","showBidCount","maxBid"];
 async function loadCloudPrefs(uid){
   const v = await DB.get("users/" + uid + "/prefs");
   CLOUD.uid = uid; CLOUD.cache = {};
@@ -660,7 +660,7 @@ const T = {
   preset: LS.get("preset", "pair3"),
   n: LS.get("n", 24),
   layout: LS.get("layout", null),
-  maxStones: LS.get("max", 7),
+  maxStones: LS.get("max", 7), maxBid: LS.get("maxBid", 5),
   code: LS.get("code", null),
   room: null, roomLoaded:false, off:null,
   autoClose: true, showStones: false, showQR: false, showSettings: false, showRules: false, video: LS.get("video", DEFAULT_VIDEO), needLogin: false, loginBusy: false,
@@ -670,7 +670,7 @@ if(T.roster.length) T.n = T.roster.length;
 if(!T.layout) T.layout = genLayout(T.preset, T.n);
 function loadTeacherPrefs(){
   T.preset = LS.get("preset", "pair3"); T.n = LS.get("n", 24); T.layout = LS.get("layout", null);
-  T.maxStones = LS.get("max", 7); T.code = LS.get("code", null); T.customEdit = LS.get("customEdit", true);
+  T.maxStones = LS.get("max", 7); T.maxBid = LS.get("maxBid", 5); T.code = LS.get("code", null); T.customEdit = LS.get("customEdit", true);
   T.sound = LS.get("sound", true); T.video = LS.get("video", DEFAULT_VIDEO); T.bidTime = LS.get("bidTime", 0); T.showBidCount = LS.get("showBidCount", false);
   T.method = LS.get("method", "auction"); T.roster = LS.get("roster", []); T.cond = Object.assign(condDefault(), LS.get("cond", {}));
   if(T.roster.length) T.n = T.roster.length;
@@ -714,7 +714,7 @@ async function createRoom(){
     const seatObj = {}; seats.forEach(s => seatObj[s.id] = { n:s.n, r:s.r, c:s.c, rot:s.rot || 0, grp:s.grp || 0, ...(s.x != null ? { x:s.x, y:s.y } : {}), st:"ready" });
     const nums = {}; (T.roster.length ? T.roster.map(p => p.no) : [...Array(T.n).keys()].map(i => i + 1)).forEach(no => nums["n" + no] = { no });
     await slow(DB.set("rooms/" + code, {
-      meta:{ teacher:DB.uid, status:"lobby", maxStones:T.maxStones, rows:T.layout.rows, cols:T.layout.cols, round:0, locked:false, created:Date.now(), v:VERSION },
+      meta:{ teacher:DB.uid, status:"lobby", maxStones:T.maxStones, maxBid:T.maxBid || 0, rows:T.layout.rows, cols:T.layout.cols, round:0, locked:false, created:Date.now(), v:VERSION },
       seats: seatObj,
       nums,
       current:{ key:"", seat:"", open:false }
@@ -1388,7 +1388,7 @@ function tSetup(){
   <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0;border:0;padding:0">자리 정하는 방식</h2>${methodSeg}<span class="muted">${T.method === "auction" ? "아이들이 폰으로 바둑돌을 걸어 자리를 낙찰받아요." : "선생님 화면에서 한 번에 자리를 정해요."}</span></div></div>
   <div class="card"><h2>자리 배치</h2>
     <div class="row" style="margin-bottom:12px">${nBox}
-      <span style="flex:1"></span>${T.method === "auction" ? `<span class="muted">한 사람당 바둑돌 <b>${T.maxStones}개</b> · <a href="#" data-act="settings">설정에서 바꾸기</a></span>` : ""}</div>
+      <span style="flex:1"></span>${T.method === "auction" ? `<span class="muted">한 사람당 바둑돌 <b>${T.maxStones}개</b>${T.maxBid ? ` · 한 번에 최대 <b>${T.maxBid}개</b>` : ""} · <a href="#" data-act="settings">설정에서 바꾸기</a></span>` : ""}</div>
     <div class="seg" style="margin-bottom:14px">${segP}</div>
     ${preview}
     <div style="margin-top:10px">${warn}</div>
@@ -1407,12 +1407,15 @@ function settingsHTML(){
   if(!T.showSettings) return "";
   const inRoom = !!(T.code && T.room);
   const segS = [5,6,7,8,9,10].map(n => `<button class="${T.maxStones===n?"on":""}" data-act="stones" data-v="${n}" ${inRoom ? "disabled" : ""}>${n}개</button>`).join("");
+  const segB = [[3,"3개"],[4,"4개"],[5,"5개"],[6,"6개"],[7,"7개"],[0,"제한 없음"]].map(([n,l]) => `<button class="${T.maxBid===n?"on":""}" data-act="maxBid" data-v="${n}" ${inRoom ? "disabled" : ""}>${l}</button>`).join("");
   const u = DB.user || {};
   const hist = LS.get("history", []);
   const tabs = [["basic","기본"],["roster",`명단${T.roster.length ? " " + T.roster.length + "명" : ""}`],["cond","조건"],["record",`기록${hist.length ? " " + hist.length : ""}`]];
   const tab = T.setTab || "basic";
   const body = tab === "roster" ? tRoster() : tab === "cond" ? tCond() : tab === "record" ? tRecord() : `
-    <div class="card"><h2>아이들에게 줄 바둑돌</h2><div class="seg">${segS}</div>${inRoom ? '<p class="muted">방이 열려 있는 동안은 바꿀 수 없어요.</p>' : ""}</div>
+    <div class="card"><h2>아이들에게 줄 바둑돌</h2><div class="seg">${segS}</div>
+      <h2 style="margin-top:14px">한 자리에 걸 수 있는 최대 돌</h2><div class="seg">${segB}</div>
+      <p class="muted">한 번에 너무 많이 걸어 앞자리를 독차지하는 걸 막아요. 처음 설정은 5개예요.</p>${inRoom ? '<p class="muted">방이 열려 있는 동안은 바꿀 수 없어요.</p>' : ""}</div>
     <div class="card"><h2>규칙 설명</h2>
       <p class="muted" style="margin-top:0">'규칙 설명 보기'를 누르면 나오는 영상이에요. 지금: <b>${T.video === DEFAULT_VIDEO ? "명당! 기본 설명 영상(유튜브)" : ytId(T.video) ? "직접 넣은 유튜브 영상" : "명당! 안의 설명 애니메이션"}</b></p>
       <div class="row" data-keep><input id="videoIn" placeholder="다른 유튜브 주소 https://youtu.be/..." value="${T.video === DEFAULT_VIDEO || !ytId(T.video) ? "" : esc(T.video)}" style="flex:1;min-width:220px" data-keep><button class="soft" data-act="videoSave">저장</button></div>
@@ -1539,7 +1542,7 @@ function tLobby(){
         <p class="muted">이름이 이상하거나 두 번 들어온 학생은 × 를 눌러 내보내세요.</p>
       </div>
       <div class="card"><h2>준비되면</h2>
-        <p class="muted">한 사람당 돌 ${meta.maxStones}개 · 자리 ${Object.keys(rs().seats).length}개</p>
+        <p class="muted">한 사람당 돌 ${meta.maxStones}개${meta.maxBid ? ` · 한 번에 최대 ${meta.maxBid}개` : ""} · 자리 ${Object.keys(rs().seats).length}개</p>
         <button class="wide ghost" style="margin-bottom:10px" data-act="rules">규칙 설명 보기</button>
         <button class="wide" data-act="start" ${list.length ? "" : "disabled"}>경매 시작</button>
       </div>
@@ -1693,6 +1696,7 @@ function onTeacherClick(e){
     case "lockLayout": T.layout = trimLayout(T.layout); T.customEdit = false; LS.set("customEdit", false); saveSetup(); render(); break;
     case "editLayout": T.customEdit = true; LS.set("customEdit", true); render(); break;
     case "stones": T.maxStones = +v; saveSetup(); render(); break;
+    case "maxBid": T.maxBid = +v; LS.set("maxBid", T.maxBid); render(); break;
     case "toggle": { const [r,c] = v.split(",").map(Number); const i = L.cells.findIndex(x => x[0]===r && x[1]===c); if(i >= 0){ L.cells.splice(i,1); delCellKeys(L, v); T.gsel.delete(v); } else L.cells.push([r,c]); saveSetup(); render(); break; }
     case "rotcell": { if(T.rotSkip){ T.rotSkip = false; break; } L.rot = L.rot || {}; if(rotDeg(L.rot[v])) delete L.rot[v]; else L.rot[v] = 90; saveSetup(); render(); break; }
     case "faddDesk": { L.cells.push(freeSpot(L)); saveSetup(); render(); break; }
@@ -1832,7 +1836,8 @@ async function sJoin(){
 }
 async function sBid(){
   if(S.sending || S.pick == null) return;
-  if(stuLeft() === 0){ S.err = "시간이 끝났어요."; render(); return; } S.sending = true; render();
+  if(stuLeft() === 0){ S.err = "시간이 끝났어요."; render(); return; }
+  if(S.meta.maxBid && S.pick > S.meta.maxBid){ S.err = "한 번에 최대 " + S.meta.maxBid + "개까지 걸 수 있어요."; render(); return; } S.sending = true; render();
   try{ await DB.set("rooms/" + ROOM + "/bids/" + S.cur.key + "/" + DB.uid, S.pick); S.err = ""; }
   catch(e){ S.err = "제출하지 못했어요. 이미 마감됐을 수 있어요."; }
   S.sending = false; S.confirm = false; render();
@@ -1874,7 +1879,7 @@ function studentHTML(){
       <button class="wide" data-act="join">들어가기</button>
       ${S.err ? `<p class="warnline">${esc(S.err)}</p>` : ""}</div></div>`;
   }
-  const max = S.meta.maxStones, mine = Math.max(0, max - (S.ledger || 0));
+  const max = S.meta.maxStones, mine = Math.max(0, max - (S.ledger || 0)), cap = S.meta.maxBid ? Math.min(S.meta.maxBid, max) : max;
   const head = `<div class="card center" style="padding:12px 16px"><div class="row"><b style="font-size:20px">${esc(me.name)}</b><span style="flex:1"></span><span style="font-weight:800;color:var(--obang-cheong)">남은 돌 ${mine}개</span></div><div style="margin-top:10px" class="stones lg">${stonesHTML(mine, max).replace('<span class="stones">','').replace(/<\/span>$/,'')}</div></div>`;
   const list = seatsFromRoom(S.seats);
   const board = `<div class="card mini">${boardHTML({ rows:S.meta.rows, cols:S.meta.cols, seats:list, cell:sSeatCell })}</div>`;
@@ -1883,7 +1888,7 @@ function studentHTML(){
   if(st === "lobby"){
     main = `<div class="card"><h2>선생님이 경매를 시작하길 기다려요</h2><div class="rule">
       자리가 열리면 돌을 몇 개 걸지 몰래 정해요.<br><b>아무와도 겹치지 않은 숫자 중 가장 큰 수</b>를 낸 사람이 낙찰!<br>
-      건 돌은 돌려받지 못해요. 0개는 쉬기.</div></div>`;
+      건 돌은 돌려받지 못해요. 0개는 쉬기.${cap < max ? `<br>한 번에 최대 <b>${cap}개</b>까지 걸 수 있어요.` : ""}</div></div>`;
   } else if(st === "auction"){
     if(S.cur.open && S.seats[S.cur.seat]){
       const n = S.seats[S.cur.seat].n;
@@ -1896,7 +1901,7 @@ function studentHTML(){
       } else if(mine === 0){
         main = `<div class="card center"><div class="muted">${n}번 자리 경매 중</div><h2>돌을 모두 썼어요</h2><p class="muted">구경하며 기다려요.</p></div>`;
       } else {
-        let nums = ""; for(let i=0;i<=max;i++) nums += `<button class="${S.pick===i?"on":""}" data-act="pick" data-v="${i}" ${i>mine?"disabled":""}>${i}<span>${i===0?"쉬기":i>mine?"부족":i+"개"}</span></button>`;
+        let nums = ""; for(let i=0;i<=cap;i++) nums += `<button class="${S.pick===i?"on":""}" data-act="pick" data-v="${i}" ${i>mine?"disabled":""}>${i}<span>${i===0?"쉬기":i>mine?"부족":i+"개"}</span></button>`;
         const btn = S.pick == null ? `<button class="wide" disabled>숫자를 골라요</button>`
           : S.confirm ? `<div class="confirm"><div style="font-weight:800;margin-bottom:12px">${S.pick ? S.pick + "개를 걸어요.<br>한 번 걸면 돌려받을 수 없어요." : "이번 자리는 쉬어요."}</div><div class="row"><button class="ghost" style="flex:1;padding:14px" data-act="cancel">다시 고르기</button><button style="flex:1.4;padding:14px" data-act="bid" ${S.sending?"disabled":""}>확인</button></div></div>`
           : `<button class="wide" data-act="ask">${S.pick ? S.pick + "개 걸기" : "쉬기 (0개)"}</button>`;
