@@ -267,6 +267,8 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
   .card{padding:16px 14px}
 }
 
+.help ol,.help ul{margin:0;padding-left:22px;line-height:1.75;font-size:16px}
+.help li{margin-bottom:4px}
 /* 출력 */
 .printhead{display:none}
 @media print{
@@ -297,7 +299,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.3.1";
+const VERSION = "2.3.2";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -1233,6 +1235,58 @@ function settingsHTML(){
     ${body}
   </div></div>`;
 }
+const HELP = [
+  ["start","처음 준비", `<ol>
+    <li><b>구글 계정으로 로그인</b>해요. 선생님만 로그인하고, 아이들은 QR만 찍고 들어와요.</li>
+    <li>오른쪽 위 <b>설정 → 명단</b>에서 '엑셀 양식 받기'로 번호·이름·성별을 채워 올려요. 엑셀에서 복사해 붙여 넣어도 돼요.</li>
+    <li><b>자리 배치</b>에서 2인 3줄 같은 기본 배치를 고르거나 '이 배치를 고쳐서 쓰기'로 우리 교실과 똑같이 만들어요.</li>
+    <li><b>설정 → 기본</b>에서 바둑돌 개수(5~10개)와 규칙 설명 영상을 정해요.</li>
+  </ol><p class="muted">명단이 없어도 경매는 할 수 있어요. 그때는 화면에 번호로만 보여요.</p>`],
+  ["auction","명당 경매", `<ol>
+    <li>'자리 정하는 방식'에서 <b>명당 경매</b>를 고르고 <b>경매방 열기</b>를 눌러요.</li>
+    <li>화면의 QR을 아이들이 찍고 <b>자기 번호</b>를 눌러 들어와요. 다 들어오면 '입장 마감하기' → <b>경매 시작</b>.</li>
+    <li>자리판에서 자리를 누르거나 '랜덤으로 자리 열기'. 아이들은 폰에서 바둑돌 0~남은 개수를 몰래 걸어요.</li>
+    <li>모두 내면 자동 마감. <b>겹치지 않은 숫자 중 가장 큰 수</b>를 낸 아이가 낙찰! 모두 겹치면 유찰이에요.</li>
+    <li>'경매 끝내고 자리 고르기로' → 두 자리 이상 낙찰받은 아이는 폰에서 하나를 골라요.</li>
+    <li>'낙찰 자리 확정하고 랜덤 뽑기로' → 물음표 자리를 누르면 <b>룰렛</b>이 돌며 남은 친구가 뽑혀요.</li>
+    <li>'자리표 완성하기' → 출력하고 방을 닫아요. 기록에 1차, 2차…로 쌓여요.</li>
+  </ol><p class="muted">시작 전에 '규칙 설명 보기'로 영상을 크게 보여 주면 좋아요.</p>`],
+  ["direct","바로 배치", `<ol>
+    <li>'자리 정하는 방식'에서 <b>바로 배치</b>를 골라요. (명단이 필요해요)</li>
+    <li>아이들이 보지 않을 때 <b>설정 → 조건</b>에서 원하는 조건을 골라요. 이전 짝 피하기, 남녀 짝, 떨어뜨릴·붙일 친구, 자리 이력 반영, 7942 결과 불러오기.</li>
+    <li><b>자리 정하기</b>를 누르면 모든 자리가 물음표로 가려져요.</li>
+    <li>물음표 자리를 눌러 하나씩 공개하거나, '차례로 공개하기'·'한 번에 공개'를 써요.</li>
+    <li>이름을 끌어서 옮기거나 두 자리를 차례로 눌러 바꾼 뒤 <b>이대로 확정</b>.</li>
+  </ol><p class="muted">'선생님 확인'에 숫자가 있으면 지키지 못한 조건이 있다는 뜻이에요. '보기'로 내용을 확인하세요.</p>`],
+  ["layout","자리판 꾸미기", `<ol>
+    <li>'이 배치를 고쳐서 쓰기' 또는 '직접 배치'를 눌러요.</li>
+    <li><b>자리 놓기·빼기</b>: 칸을 누르면 자리가 생기거나 없어져요. 자리를 끌어서 빈 칸에 놓으면 옮겨져요.</li>
+    <li><b>돌리기</b>: 자리를 누르면 90도로 돌아가요. 맞닿은 자리끼리 짝이 돼요.</li>
+    <li><b>모둠 묶기</b>: 여러 자리를 누른 뒤 '같은 모둠으로 묶기' → 같은 색으로 묶여요.</li>
+    <li>다 됐으면 <b>배치 확정하기</b>.</li>
+  </ol>`],
+  ["record","기록·출력", `<ol>
+    <li>자리를 확정할 때마다 <b>설정 → 기록</b>에 1차, 2차…로 쌓여요.</li>
+    <li>'보기·고치기·출력'으로 다시 열어 자리를 바꾸면 기록에 바로 저장돼요.</li>
+    <li><b>학생 시점</b>(칠판이 위)과 <b>교사 시점</b>(칠판이 아래) 중 골라 <b>출력하기</b>. A4 가로로 꽉 차게 나와요.</li>
+  </ol><p class="muted">휴대폰 브라우저에서 세로로 나오면 인쇄 창에서 용지 방향을 '가로'로 바꿔 주세요.</p>`],
+  ["privacy","개인정보", `<ul>
+    <li>학생 <b>이름·성별·친구 조건·7942 결과는 이 컴퓨터에만</b> 저장돼요. 서버에는 번호만 올라가요.</li>
+    <li>아이들 폰에는 번호만 보이고, 이름은 선생님 화면에서만 붙어 보여요.</li>
+    <li>다른 컴퓨터에서 쓰려면 설정 → 명단의 '명단 파일로 내보내기'로 받아 두었다가 그 컴퓨터에서 올리면 돼요.</li>
+    <li>방을 닫으면 서버의 경매 기록은 지워져요. 학교 이름은 받지 않아요.</li>
+  </ul>`]
+];
+function helpHTML(){
+  if(!T.showHelp) return "";
+  const tab = T.helpTab || "start";
+  const cur = HELP.find(h => h[0] === tab) || HELP[0];
+  return `<div class="modalwrap noprint"><div class="modal help">
+    <div class="row" style="margin-bottom:6px"><h2 style="margin:0;border:0;padding:0">사용 방법</h2><span style="flex:1"></span><button class="soft" data-act="rules">규칙 설명 영상</button><button class="ghost" data-act="helpClose">닫기</button></div>
+    <div class="tabs">${HELP.map(h => `<button class="${h[0]===tab?"on":""}" data-act="helpTab" data-v="${h[0]}">${h[1]}</button>`).join("")}</div>
+    <div class="card">${cur[2]}</div>
+  </div></div>`;
+}
 function ytId(url){
   const m = String(url || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{6,})/);
   return m ? m[1] : "";
@@ -1408,8 +1462,8 @@ function teacherHTML(){
   } else body = tSetup();
   const brand = `<h1>${ICON}<span>명당!<small>교실 자리 정하기</small></span></h1>`;
   if(T.needLogin) return `${BAND}<div class="topbar"><div class="top">${brand}</div></div>${loginHTML()}<div class="foot">명당! ${VERSION} · 음악적체육인</div>`;
-  return `${BAND}<div class="topbar noprint"><div class="top">${brand}<span class="sp"></span>${right}<button class="ghost" data-act="settings">설정</button></div></div><div class="wrap">${demo}${body}</div>
-    <div class="foot noprint">명당! ${VERSION} · 음악적체육인</div>${settingsHTML()}${rulesHTML()}`;
+  return `${BAND}<div class="topbar noprint"><div class="top">${brand}<span class="sp"></span>${right}<button class="ghost" data-act="help">사용 방법</button><button class="ghost" data-act="settings">설정</button></div></div><div class="wrap">${demo}${body}</div>
+    <div class="foot noprint">명당! ${VERSION} · 음악적체육인</div>${settingsHTML()}${helpHTML()}${rulesHTML()}`;
 }
 
 function onTeacherClick(e){
@@ -1467,7 +1521,10 @@ function onTeacherClick(e){
     case "create": createRoom(); break;
     case "settings": e.preventDefault(); T.showSettings = true; T.setTab = "basic"; render(); break;
     case "settingsClose": T.showSettings = false; render(); break;
-    case "rules": T.showRules = true; render(); if(!ytId(T.video)) startExplainer(); break;
+    case "help": T.showHelp = true; T.showSettings = false; render(); break;
+    case "helpTab": T.helpTab = v; render(); break;
+    case "helpClose": T.showHelp = false; render(); break;
+    case "rules": T.showHelp = false; T.showRules = true; render(); if(!ytId(T.video)) startExplainer(); break;
     case "rulesClose": T.showRules = false; stopExplainer(); render(); break;
     case "exReplay": startExplainer(); break;
     case "exNext": exGo(EX.i + 1); break;
