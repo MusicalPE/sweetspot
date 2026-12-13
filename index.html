@@ -232,8 +232,14 @@ table.list th{background:var(--bg-hanji-deep);font-weight:800}
 .tabs button.on{color:var(--ink-primary);border-bottom-color:var(--obang-jeok)}
 .methodseg button{font-size:17px;padding:10px 20px}
 .seat.gp{background:var(--gbg);border-color:var(--gbd)}
-.seat.rot{border-left-width:7px}
-.edit .cell.on.rot{border-left-width:7px}
+.seat.rot{transform:rotate(var(--rot));position:relative;z-index:1}
+.seat.rot.open{transform:rotate(var(--rot)) scale(1.03)}
+.edit .cell.on.rot{transform:rotate(var(--rot));position:relative;z-index:1}
+.edit .cell{align-self:center}
+.board .grid > .seat,.seat.rot,.edit .cell.on.rot{align-self:center}
+.rotlabel{position:fixed;pointer-events:none;background:var(--ink-primary,#2b2622);color:#fff;font-weight:700;font-size:14px;padding:4px 10px;border-radius:8px;z-index:50}
+.edit .cell[data-rotdrag]{cursor:grab;touch-action:none;user-select:none}
+.edit .cell.rotating{cursor:grabbing;box-shadow:0 6px 16px rgba(0,0,0,.18);z-index:3;position:relative}
 .edit .cell.gsel{outline:3px solid var(--obang-hwang);outline-offset:1px}
 .edit .cell.on{cursor:grab}
 .filebtn{display:inline-flex;align-items:center;cursor:pointer;border-radius:var(--radius-md);padding:11px 18px;background:var(--obang-cheong);color:#fff;font-weight:700;border:2px solid #1E4D44}
@@ -308,7 +314,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.4.2";
+const VERSION = "2.5.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -443,8 +449,10 @@ function boardHTML({ rows, cols, seats, cell, flip=false, cls="" }){
     const s = map[r + "," + c];
     if(!s){ out += '<div class="gap"></div>'; return; }
     let h = cell({ ...s, g:(grp[c] || 0) % 3 + 1 });
-    if(s.grp){ const gc = GCOL[(s.grp - 1) % 8]; h = h.replace('<div class="seat', `<div style="--gbg:${gc[0]};--gbd:${gc[1]}" class="seat gp`); }
-    if(s.rot) h = h.replace('class="seat', 'class="seat rot');
+    let sty = "", ex = "";
+    if(s.grp){ const gc = GCOL[(s.grp - 1) % 8]; sty += `--gbg:${gc[0]};--gbd:${gc[1]};`; ex += " gp"; }
+    if(rotDeg(s.rot)){ sty += rotSty(s.rot); ex += " rot"; }
+    if(sty) h = h.replace('<div class="seat', `<div style="${sty}" class="seat${ex}`);
     out += h;
   }));
   const front = '<div class="front">칠판 (앞)</div>';
@@ -513,7 +521,7 @@ function trimLayout(L){
 function layoutSeats(L){
   return L.cells.slice().sort((a,b) => a[0]-b[0] || a[1]-b[1]).map((rc, i) => {
     const k = rc[0] + "," + rc[1];
-    return { id:"s"+(i+1), n:i+1, r:rc[0], c:rc[1], rot:(L.rot && L.rot[k]) ? 1 : 0, grp:(L.grp && L.grp[k]) || 0 };
+    return { id:"s"+(i+1), n:i+1, r:rc[0], c:rc[1], rot:rotDeg(L.rot && L.rot[k]), grp:(L.grp && L.grp[k]) || 0 };
   });
 }
 /* 모둠 색 · 분단 · 짝 */
@@ -525,13 +533,17 @@ function colGroups(cols, seats){
   if(g === 0) for(let c=0;c<cols;c++) grp[c] = Math.min(2, Math.floor(c * 3 / cols));
   return grp;
 }
+function rotDeg(v){ if(v === true || v === 1) return 90; v = +v || 0; v = ((v % 360) + 540) % 360 - 180; return v === -180 ? 180 : v; }
+function rotSty(v){ const d = rotDeg(v); if(!d) return ""; const r = d * Math.PI / 180, sn = Math.abs(Math.sin(r)), cs = Math.abs(Math.cos(r));
+  return `--rot:${d}deg;margin-block:calc(${(sn * 50).toFixed(2)}% - ${(17 * (1 - cs)).toFixed(1)}px);`; }
+function isVert(v){ const a = Math.abs(rotDeg(v)) % 180; return a >= 60 && a <= 120; }
 function pairMap(seats){
   const at = {}; seats.forEach(s => at[s.r + "," + s.c] = s);
   const P = {};
   seats.slice().sort((a,b) => a.r-b.r || a.c-b.c).forEach(s => {
     if(P[s.id]) return;
-    const nb = s.rot ? at[(s.r+1) + "," + s.c] : at[s.r + "," + (s.c+1)];
-    if(nb && !P[nb.id] && !!nb.rot === !!s.rot){ P[s.id] = nb.id; P[nb.id] = s.id; }
+    const v = isVert(s.rot), nb = v ? at[(s.r+1) + "," + s.c] : at[s.r + "," + (s.c+1)];
+    if(nb && !P[nb.id] && isVert(nb.rot) === v){ P[s.id] = nb.id; P[nb.id] = s.id; }
   });
   return P;
 }
@@ -819,16 +831,16 @@ function editorHTML(L, seats){
     const k = r+","+c;
     if(on[k]){
       const g = L.grp && L.grp[k], rot = L.rot && L.rot[k];
-      const st = g ? ` style="background:${GCOL[(g-1)%8][0]};border-color:${GCOL[(g-1)%8][1]}"` : "";
+      const st = (g || rot) ? ` style="${g ? `background:${GCOL[(g-1)%8][0]};border-color:${GCOL[(g-1)%8][1]};` : ""}${rot ? rotSty(rot) : ""}"` : "";
       const act = mode === "rotate" ? "rotcell" : mode === "group" ? "gselect" : "toggle";
-      cells += `<div class="cell on${rot ? " rot" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}"${st} draggable="true" data-dragcell="${k}" data-cellk="${k}" data-act="${act}" data-v="${k}">${num[k]}</div>`;
+      cells += `<div class="cell on${rot ? " rot" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}"${st} ${mode === "rotate" ? 'data-rotdrag="1"' : 'draggable="true"'} data-dragcell="${k}" data-cellk="${k}" data-act="${act}" data-v="${k}">${num[k]}</div>`;
     } else cells += `<div class="cell" data-cellk="${k}" ${mode === "toggle" ? `data-act="toggle" data-v="${k}"` : ""}></div>`;
   }
   const P = pairMap(seats); const pairs = Object.keys(P).length / 2;
   const groups = new Set(Object.values(L.grp || {}).filter(Boolean)).size;
   const modes = [["toggle","자리 놓기·빼기"],["rotate","돌리기"],["group","모둠 묶기"]].map(([m,l]) => `<button class="${mode===m?"on":""}" data-act="editMode" data-v="${m}">${l}</button>`).join("");
   const tip = mode === "toggle" ? "칸을 누르면 자리가 생기거나 없어져요. 자리를 끌어서 다른 칸에 놓으면 옮겨져요."
-    : mode === "rotate" ? "자리를 누르면 90도로 돌아가요. 돌린 자리끼리 위아래로 붙어 있으면 짝이 돼요."
+    : mode === "rotate" ? "자리를 손가락이나 마우스로 잡고 빙 돌리면 원하는 각도로 돌아가요(15도씩 맞춰져요). 한 번 누르면 90도 ↔ 0도. 거의 세로(60~120도)로 선 자리끼리는 위아래로 붙으면 짝이 돼요."
     : "같은 모둠으로 묶을 자리를 차례로 누른 뒤 '같은 모둠으로 묶기'를 누르세요.";
   const gbtn = mode === "group" ? `<div class="row" style="margin-top:8px"><button class="soft" data-act="gmake" ${T.gsel && T.gsel.size >= 2 ? "" : "disabled"}>같은 모둠으로 묶기 (${T.gsel ? T.gsel.size : 0}자리)</button><button class="ghost" data-act="gbreak" ${T.gsel && T.gsel.size ? "" : "disabled"}>모둠 풀기</button><button class="ghost" data-act="gclear">선택 해제</button></div>` : "";
   return `<div class="seg" style="margin-bottom:10px">${modes}</div>
@@ -853,8 +865,8 @@ function moveCell(from, to){
   if(ti >= 0){ const [r2,c2] = from.split(",").map(Number); L.cells[ti] = [r2,c2]; }
   L.cells[fi] = [r,c];
   delCellKeys(L, from); delCellKeys(L, to);
-  if(fr) L.rot[to] = 1; if(fg) L.grp[to] = fg;
-  if(ti >= 0){ if(tr) L.rot[from] = 1; if(tg) L.grp[from] = tg; }
+  if(fr) L.rot[to] = fr; if(fg) L.grp[to] = fg;
+  if(ti >= 0){ if(tr) L.rot[from] = tr; if(tg) L.grp[from] = tg; }
   saveSetup(); render();
 }
 /* ───────── 명단 ───────── */
@@ -1516,7 +1528,7 @@ function onTeacherClick(e){
     case "editLayout": T.customEdit = true; LS.set("customEdit", true); render(); break;
     case "stones": T.maxStones = +v; saveSetup(); render(); break;
     case "toggle": { const [r,c] = v.split(",").map(Number); const i = L.cells.findIndex(x => x[0]===r && x[1]===c); if(i >= 0){ L.cells.splice(i,1); delCellKeys(L, v); T.gsel.delete(v); } else L.cells.push([r,c]); saveSetup(); render(); break; }
-    case "rotcell": { L.rot = L.rot || {}; if(L.rot[v]) delete L.rot[v]; else L.rot[v] = 1; saveSetup(); render(); break; }
+    case "rotcell": { if(T.rotSkip){ T.rotSkip = false; break; } L.rot = L.rot || {}; if(rotDeg(L.rot[v])) delete L.rot[v]; else L.rot[v] = 90; saveSetup(); render(); break; }
     case "gselect": { if(T.gsel.has(v)) T.gsel.delete(v); else T.gsel.add(v); render(); break; }
     case "gmake": { L.grp = L.grp || {}; const used = new Set(Object.values(L.grp)); let g = 1; while(used.has(g)) g++; T.gsel.forEach(k => L.grp[k] = g); T.gsel = new Set(); saveSetup(); render(); break; }
     case "gbreak": { L.grp = L.grp || {}; T.gsel.forEach(k => delete L.grp[k]); T.gsel = new Set(); saveSetup(); render(); break; }
@@ -1850,6 +1862,36 @@ function render(){
       else swapResult(d.id, el.dataset.v);
     });
     $app.addEventListener("dragend", () => { T.drag = null; });
+    // 돌리기: 자리를 잡고 빙 돌리면 90도 단위로 맞춰짐
+    $app.addEventListener("pointerdown", e => {
+      const el = e.target.closest && e.target.closest("[data-rotdrag]"); if(!el) return;
+      const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      T.rd = { el, k:el.dataset.v, cx, cy, a0:Math.atan2(e.clientY - cy, e.clientX - cx), x0:e.clientX, y0:e.clientY, base:rotDeg((T.layout.rot || {})[el.dataset.v]), deg:0, moved:false };
+      try{ el.setPointerCapture(e.pointerId); }catch(x){}
+    });
+    $app.addEventListener("pointermove", e => {
+      const R = T.rd; if(!R) return;
+      if(!R.moved && Math.hypot(e.clientX - R.x0, e.clientY - R.y0) < 8) return;
+      if(!R.moved){ R.moved = true; R.el.classList.add("rotating"); R.lab = document.createElement("div"); R.lab.className = "rotlabel"; document.body.appendChild(R.lab); }
+      const d = (Math.atan2(e.clientY - R.cy, e.clientX - R.cx) - R.a0) * 180 / Math.PI;
+      R.deg = d; const show = rotDeg(Math.round((R.base + d) / 15) * 15);
+      R.el.style.transform = `rotate(${R.base + d}deg)`;
+      R.lab.textContent = show + "°"; R.lab.style.left = (e.clientX + 16) + "px"; R.lab.style.top = (e.clientY - 34) + "px";
+    });
+    const rotEnd = () => {
+      const R = T.rd; T.rd = null; if(!R || !R.moved) return;
+      T.rotSkip = true; setTimeout(() => { T.rotSkip = false; }, 50);
+      R.el.classList.remove("rotating"); if(R.lab) R.lab.remove();
+      const fin = rotDeg(Math.round((R.base + R.deg) / 15) * 15);
+      R.el.style.transition = "transform .15s"; R.el.style.transform = `rotate(${Math.round((R.base + R.deg) / 15) * 15}deg)`;
+      setTimeout(() => {
+        R.el.style.transition = ""; R.el.style.transform = "";
+        const L = T.layout; L.rot = L.rot || {}; if(fin) L.rot[R.k] = fin; else delete L.rot[R.k]; saveSetup();
+        lastHTML = ""; render();
+      }, 160);
+    };
+    $app.addEventListener("pointerup", rotEnd);
+    $app.addEventListener("pointercancel", rotEnd);
     if(DB.demo) { if(T.code) subscribeRoom(); }
     else if(!DB.user) T.needLogin = true;
     else await startTeacher();
