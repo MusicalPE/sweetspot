@@ -174,6 +174,7 @@ table.list th{background:var(--bg-hanji-deep);font-weight:800}
 
 /* 머리 · 설정 창 · 규칙 */
 .top h1 span{display:flex;align-items:center;gap:14px;line-height:1.1}
+.top h1.home{cursor:pointer}
 .top h1 small{font-family:var(--font-sans);font-size:16px;font-weight:700;color:var(--ink-secondary);letter-spacing:0;padding-left:14px;border-left:2px solid var(--border-subtle)}
 .modalwrap{position:fixed;inset:0;background:rgba(30,26,22,.55);z-index:40;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:30px 14px}
 .modal{background:var(--bg-hanji);border:3px solid var(--border-strong);border-radius:var(--radius-lg);padding:22px;width:min(940px,100%)}
@@ -307,7 +308,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.4.0";
+const VERSION = "2.4.2";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -346,7 +347,7 @@ const LS = {
     try{ localStorage.removeItem("sa_"+k); }catch(e){}
   }
 };
-const PREF_KEYS = ["preset","n","layout","max","customLayout","customEdit","history","sound","video","code","method","bidTime"];
+const PREF_KEYS = ["preset","n","layout","max","customLayout","customEdit","history","sound","video","code","method","bidTime","showBidCount"];
 async function loadCloudPrefs(uid){
   const v = await DB.get("users/" + uid + "/prefs");
   CLOUD.uid = uid; CLOUD.cache = {};
@@ -555,14 +556,14 @@ const T = {
   code: LS.get("code", null),
   room: null, roomLoaded:false, off:null,
   autoClose: true, showStones: false, showQR: false, showSettings: false, showRules: false, video: LS.get("video", DEFAULT_VIDEO), needLogin: false, loginBusy: false,
-  customEdit: LS.get("customEdit", true), bidTime: LS.get("bidTime", 0), tab:"seat", method: LS.get("method", "auction"), roster: LS.get("roster", []), cond: Object.assign(condDefault(), LS.get("cond", {})), editMode:"toggle", gsel:new Set(), draft:null, revealN:null, draftDetail:false, pasteOpen:false, view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
+  customEdit: LS.get("customEdit", true), bidTime: LS.get("bidTime", 0), showBidCount: LS.get("showBidCount", false), tab:"seat", method: LS.get("method", "auction"), roster: LS.get("roster", []), cond: Object.assign(condDefault(), LS.get("cond", {})), editMode:"toggle", gsel:new Set(), draft:null, revealN:null, draftDetail:false, pasteOpen:false, view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
 };
 if(T.roster.length) T.n = T.roster.length;
 if(!T.layout) T.layout = genLayout(T.preset, T.n);
 function loadTeacherPrefs(){
   T.preset = LS.get("preset", "pair3"); T.n = LS.get("n", 24); T.layout = LS.get("layout", null);
   T.maxStones = LS.get("max", 7); T.code = LS.get("code", null); T.customEdit = LS.get("customEdit", true);
-  T.sound = LS.get("sound", true); T.video = LS.get("video", DEFAULT_VIDEO); T.bidTime = LS.get("bidTime", 0);
+  T.sound = LS.get("sound", true); T.video = LS.get("video", DEFAULT_VIDEO); T.bidTime = LS.get("bidTime", 0); T.showBidCount = LS.get("showBidCount", false);
   T.method = LS.get("method", "auction"); T.roster = LS.get("roster", []); T.cond = Object.assign(condDefault(), LS.get("cond", {}));
   if(T.roster.length) T.n = T.roster.length;
   if(!T.layout || !T.layout.cells) T.layout = genLayout(T.preset, T.n);
@@ -1254,7 +1255,8 @@ function settingsHTML(){
         모두 겹치면 유찰 → 마지막에 룰렛 · 여러 자리를 낙찰받으면 하나만 고르기
       </div>
     </div>
-    <div class="card"><h2>입찰 시간</h2><div class="row">${bidTimeSelect()}<span class="muted">자리가 열린 뒤 이 시간이 지나면 자동으로 마감돼요. 안 낸 아이는 쉬기(0개)로 처리돼요.</span></div></div>
+    <div class="card"><h2>입찰 시간</h2><div class="row">${bidTimeSelect()}<span class="muted">자리가 열린 뒤 이 시간이 지나면 자동으로 마감돼요. 안 낸 아이는 쉬기(0개)로 처리돼요.</span></div>
+      <label class="row" style="margin-top:10px"><input type="checkbox" data-act="showBidCount" ${T.showBidCount ? "checked" : ""}> 경매 중에 낸 사람 수와 이름 보이기 <span class="muted">(끄면 마감할 때까지 아무도 몰라요)</span></label></div>
     <div class="card"><h2>소리</h2><label class="row"><input type="checkbox" data-act="sound" ${T.sound ? "checked" : ""}> 룰렛이 돌 때 소리 내기</label></div>
     ${DB.demo ? "" : `<div class="card"><h2>계정</h2><div class="row"><span>${esc(u.displayName || "")} <span class="muted">${esc(u.email || "")}</span></span><span style="flex:1"></span><button class="ghost" data-act="logout" ${inRoom ? "disabled" : ""}>로그아웃</button></div></div>`}
 `;
@@ -1389,8 +1391,8 @@ function tAuction(){
     const b = bids[cur.key] || {}; const el = eligibleUids();
     const done = el.filter(u => b[u] != null);
     const names = done.map(u => `<span class="chip plain">${esc(dn(students[u].name))}</span>`).join("");
-    side = `<div class="card"><div class="banner"><div class="tg">지금 경매 중 · ${seats[cur.seat].n}번 자리</div><div class="cnt">${done.length} / ${el.length}명 냈어요</div><div class="muted">학생들이 폰에서 바둑돌 개수를 고르고 있어요</div></div>
-      <div class="chips">${names}</div>
+    side = `<div class="card"><div class="banner"><div class="tg">지금 경매 중 · ${seats[cur.seat].n}번 자리</div>${T.showBidCount ? `<div class="cnt">${done.length} / ${el.length}명 냈어요</div>` : `<div class="cnt">몰래 고르는 중...</div>`}<div class="muted">학생들이 폰에서 바둑돌 개수를 고르고 있어요</div></div>
+      ${T.showBidCount ? `<div class="chips">${names}</div>` : ""}
       ${cur.dur > 0 ? (() => { const sec = cdLeft(cur, T.cdKey === cur.key ? T.cdStart : (cur.at || Date.now())); return `<div class="cdbox ${sec <= 5 ? "hot" : ""}"><div class="cdnum">${sec}</div><div class="cdbar"><i style="width:${Math.min(100, sec / cur.dur * 100)}%"></i></div><div class="muted">초 남았어요</div></div>`; })() : ""}
       <label class="row muted" style="margin:12px 0"><input type="checkbox" data-act="auto" ${T.autoClose?"checked":""}> 모두 내면 자동으로 마감</label>
       <button class="wide" data-act="close">마감하고 결과 보기</button></div>`;
@@ -1492,7 +1494,7 @@ function teacherHTML(){
   } else if(T.draft){
     body = tDraft();
   } else body = tSetup();
-  const brand = `<h1>${ICON}<span>명당!<small>교실 자리 정하기</small></span></h1>`;
+  const brand = `<h1 class="home" data-act="home" title="처음으로" role="button">${ICON}<span>명당!<small>교실 자리 정하기</small></span></h1>`;
   if(T.needLogin) return `${BAND}<div class="topbar"><div class="top">${brand}</div></div>${loginHTML()}<div class="foot">명당! ${VERSION} · 음악적체육인</div>`;
   return `${BAND}<div class="topbar noprint"><div class="top">${brand}<span class="sp"></span>${right}<button class="ghost" data-act="help">사용 방법</button><button class="ghost" data-act="settings">설정</button></div></div><div class="wrap">${demo}${body}</div>
     <div class="foot noprint">명당! ${VERSION} · 음악적체육인</div>${settingsHTML()}${helpHTML()}${rulesHTML()}`;
@@ -1583,6 +1585,12 @@ function onTeacherClick(e){
     case "print": window.print(); break;
     case "swap": swapSeat(v); break;
     case "closeroom": closeRoom(); break;
+    case "home": {
+      T.showSettings = false; T.showHelp = false; T.showRules = false;
+      if(T.code){ closeRoom(); break; }
+      if(T.draft && !confirm("바로 배치 화면을 닫고 처음으로 갈까요?")) break;
+      stopReveal(); T.draft = null; T.histView = null; T.swapSel = null; T.result = null; render(); window.scrollTo(0, 0); break;
+    }
     case "hist": T.histView = LS.get("history", [])[+v]; T.swapSel = null; T.showSettings = false; render(); break;
     case "histdel": if(confirm("이 자리표를 지울까요?")){ const h = LS.get("history", []); h.splice(+v,1); LS.set("history", h); render(); } break;
     case "back": T.histView = null; T.swapSel = null; render(); break;
@@ -1596,6 +1604,7 @@ function onTeacherChange(e){
   if(e.target.id === "rFile" && e.target.files && e.target.files[0]){ rosterFile(e.target.files[0]); e.target.value = ""; return; }
   if(e.target.dataset && e.target.dataset.act === "condFlag"){ T.cond[e.target.dataset.v] = e.target.checked; LS.set("cond", T.cond); render(); return; }
   if(e.target.id === "nIn"){ T.n = Math.max(1, Math.min(60, Math.floor(+e.target.value || 1))); if(T.preset !== "custom") T.layout = genLayout(T.preset, T.n); saveSetup(); render(); }
+  if(e.target.dataset.act === "showBidCount"){ T.showBidCount = e.target.checked; LS.set("showBidCount", T.showBidCount); render(); return; }
   if(e.target.dataset.act === "bidTime"){ T.bidTime = +e.target.value || 0; LS.set("bidTime", T.bidTime); render(); return; }
   if(e.target.dataset.act === "sound"){ T.sound = e.target.checked; LS.set("sound", T.sound); }
   if(e.target.dataset.act === "auto"){ T.autoClose = e.target.checked; autoEffects(); }
