@@ -297,6 +297,12 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 .fdesk.paired{border-color:var(--obang-jeok)}
 .fdesk.dragging{cursor:grabbing;z-index:5;box-shadow:0 8px 18px rgba(0,0,0,.2)}
 .fedit[data-mode=del] .fdesk{cursor:pointer}
+.seat.vt > *,.cell.vt .cn,.fdesk.vt .cn{transform:rotate(calc(-1 * var(--rot)));white-space:nowrap}
+.seat.vt{flex-direction:row;align-items:center;justify-content:center;gap:10px}
+.seat.vt.neg{flex-direction:row-reverse}
+.seat.vt > *{flex:none;text-align:center}
+.seat.vt .nm{margin:0 4px}
+.cell .cn,.fdesk .cn{display:inline-block;pointer-events:none}
 /* 출력 */
 .printhead{display:none}
 @media print{
@@ -332,7 +338,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.6.0";
+const VERSION = "2.6.1";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -472,7 +478,7 @@ function freeBoardHTML({ seats, cell, flip, cls, rows }){
     let h = cell({ ...s, g:(cg[s.c] || 0) % 3 + 1 });
     let sty = `left:${((x + FP + (1 - FW) / 2) / B.W * 100).toFixed(3)}%;top:${((y + FP) / B.H * 100).toFixed(3)}%;width:${(FW / B.W * 100).toFixed(3)}%;height:${(FH / B.H * 100).toFixed(3)}%;`, ex = " fseat";
     if(s.grp){ const gc = GCOL[(s.grp - 1) % 8]; sty += `--gbg:${gc[0]};--gbd:${gc[1]};`; ex += " gp"; }
-    const d = rotDeg(s.rot); if(d){ sty += `--rot:${d}deg;`; ex += " rot"; }
+    const d = rotDeg(s.rot); if(d){ sty += `--rot:${d}deg;`; ex += " rot" + (isVert(d) ? " vt" + (d < 0 ? " neg" : "") : ""); }
     out += h.replace('<div class="seat', `<div style="${sty}" class="seat${ex}`);
   });
   const front = '<div class="front">칠판 (앞)</div>';
@@ -494,7 +500,7 @@ function boardHTML({ rows, cols, seats, cell, flip=false, cls="" }){
     let h = cell({ ...s, g:(grp[c] || 0) % 3 + 1 });
     let sty = "", ex = "";
     if(s.grp){ const gc = GCOL[(s.grp - 1) % 8]; sty += `--gbg:${gc[0]};--gbd:${gc[1]};`; ex += " gp"; }
-    if(rotDeg(s.rot)){ sty += rotSty(s.rot); ex += " rot"; }
+    if(rotDeg(s.rot)){ sty += rotSty(s.rot); ex += " rot" + (isVert(s.rot) ? " vt" + (rotDeg(s.rot) < 0 ? " neg" : "") : ""); }
     if(sty) h = h.replace('<div class="seat', `<div style="${sty}" class="seat${ex}`);
     out += h;
   }));
@@ -913,7 +919,7 @@ function editorHTML(L, seats){
       const g = L.grp && L.grp[k], rot = L.rot && L.rot[k];
       const st = (g || rot) ? ` style="${g ? `background:${GCOL[(g-1)%8][0]};border-color:${GCOL[(g-1)%8][1]};` : ""}${rot ? rotSty(rot) : ""}"` : "";
       const act = mode === "rotate" ? "rotcell" : mode === "group" ? "gselect" : "toggle";
-      cells += `<div class="cell on${rot ? " rot" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}"${st} ${mode === "rotate" ? 'data-rotdrag="1"' : 'draggable="true"'} data-dragcell="${k}" data-cellk="${k}" data-act="${act}" data-v="${k}">${num[k]}</div>`;
+      cells += `<div class="cell on${rot ? " rot" : ""}${rot && isVert(rot) ? " vt" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}"${st} ${mode === "rotate" ? 'data-rotdrag="1"' : 'draggable="true"'} data-dragcell="${k}" data-cellk="${k}" data-act="${act}" data-v="${k}"><span class="cn">${num[k]}</span></div>`;
     } else cells += `<div class="cell" data-cellk="${k}" ${mode === "toggle" ? `data-act="toggle" data-v="${k}"` : ""}></div>`;
   }
   const P = pairMap(seats); const pairs = Object.keys(P).length / 2;
@@ -946,7 +952,7 @@ function freeEditorHTML(L, seats){
     if(g) sty += `background:${GCOL[(g-1)%8][0]};border-color:${GCOL[(g-1)%8][1]};`;
     if(d) sty += `--rot:${d}deg;`;
     const act = mode === "rotate" ? `data-act="rotcell" data-rotdrag="1"` : mode === "group" ? `data-act="gselect"` : mode === "del" ? `data-act="delcell"` : `data-fmove="1"`;
-    out += `<div class="fdesk${d ? " rot" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}" style="${sty}" ${act} data-v="${k}">${sObj.n || ""}</div>`;
+    out += `<div class="fdesk${d ? " rot" : ""}${d && isVert(d) ? " vt" : ""}${T.gsel && T.gsel.has(k) ? " gsel" : ""}" style="${sty}" ${act} data-v="${k}"><span class="cn">${sObj.n || ""}</span></div>`;
   });
   const pairs = Object.keys(P).length / 2, groups = new Set(Object.values(L.grp || {}).filter(Boolean)).size;
   const modes = [["move","옮기기"],["rotate","돌리기"],["group","모둠 묶기"],["del","빼기"]].map(([m,l]) => `<button class="${mode===m?"on":""}" data-act="editMode" data-v="${m}">${l}</button>`).join("");
