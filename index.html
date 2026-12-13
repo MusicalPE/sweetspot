@@ -350,7 +350,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.7.0";
+const VERSION = "2.7.1";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -966,7 +966,7 @@ function freeEditorHTML(L, seats){
   });
   const pairs = Object.keys(P).length / 2, groups = new Set(Object.values(L.grp || {}).filter(Boolean)).size;
   const modes = [["move","옮기기·돌리기"],["group","모둠 묶기"],["del","빼기"]].map(([m,l]) => `<button class="${mode===m?"on":""}" data-act="editMode" data-v="${m}">${l}</button>`).join("");
-  const tip = mode === "move" ? "자리를 끌어서 아무 곳에나 놓으세요. 오른쪽 아래 세모를 잡고 돌리면 원하는 각도로 돌아가요(15도씩, 세모를 누르면 90도 ↔ 0도). 같은 방향 자리 옆에 가까이 대면 딱 붙어서 짝이 돼요. Ctrl+클릭으로 모둠 자리 고르기, Alt+클릭으로 모둠 풀기."
+  const tip = mode === "move" ? "자리를 끌어서 아무 곳에나 놓으세요. 오른쪽 아래 세모를 잡고 돌리면 원하는 각도로 돌아가요(15도씩, 세모를 누르면 90도 ↔ 0도). 같은 방향 자리 옆이나 앞뒤에 가까이 대면 자석처럼 딱 붙어요(옆은 짝, 앞뒤는 기본 배치와 같은 줄 간격). Ctrl+클릭으로 모둠 자리 고르기, Alt+클릭으로 모둠 풀기."
     : mode === "group" ? "자리를 누르거나, 빈 곳에서 끌어 네모로 감싸 고른 뒤 '같은 모둠으로 묶기'를 누르세요. (어느 모드에서든 Ctrl+클릭으로 자리를 고르고, Alt+클릭하면 그 모둠이 풀려요.)"
     : "없앨 자리를 누르세요.";
   const gbtn = (mode === "group" || (T.gsel && T.gsel.size)) ? `<div class="row gbar"><b>${T.gsel ? T.gsel.size : 0}자리 골랐어요</b><button class="soft" data-act="gmake" ${T.gsel && T.gsel.size >= 2 ? "" : "disabled"}>같은 모둠으로 묶기</button><button class="ghost" data-act="gbreak" ${T.gsel && T.gsel.size ? "" : "disabled"}>모둠 풀기</button><button class="ghost" data-act="gclear" ${T.gsel && T.gsel.size ? "" : "disabled"}>선택 해제</button></div>` : "";
@@ -993,8 +993,8 @@ function freeMove(k, x, y){
   let best = null, be = 0.32, ay = null;
   L.cells.forEach((c, j) => {
     if(j === i) return; const ok = fk(c[0], c[1]); if(Math.abs(((rotDeg(L.rot && L.rot[ok]) - d) % 180 + 270) % 180 - 90) > 3) return;
-    for(const sg of [1, -1]){
-      const tx = c[1] + sg * ux, ty = c[0] + sg * uy, e = Math.hypot(tx - x, ty - y);
+    for(const [mx, my] of [[ux, uy], [-ux, -uy], [-uy * RY, ux * RY], [uy * RY, -ux * RY]]){
+      const tx = c[1] + mx, ty = c[0] + my, e = Math.hypot(tx - x, ty - y);
       if(e < be && !L.cells.some((o, m) => m !== i && Math.hypot(o[1] - tx, o[0] - ty) < 0.45)){ be = e; best = [tx, ty]; }
     }
     if(Math.abs(c[0] - y) < 0.08) ay = c[0];
