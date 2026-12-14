@@ -319,6 +319,21 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 td.give{white-space:nowrap}td.give button{padding:4px 10px;min-width:0;margin-left:4px}
 button.sm{padding:6px 12px;min-width:0}
 .gift{margin:0 0 10px;padding:12px 14px;border-radius:12px;background:var(--obang-hwang);color:var(--ink-primary,#2b2622);font-weight:800;text-align:center;animation:pop .5s ease}
+/* 넓은 화면(태블릿 가로·웨일북): 두 칸 */
+@media (min-width:900px){
+  .stu.sgrid{max-width:1320px;display:grid;grid-template-columns:minmax(380px,440px) 1fr;gap:22px;align-items:start;padding:18px 24px 30px}
+  .stu.sgrid .sl{position:sticky;top:12px}
+  .stu.sgrid .sl > .card{margin-bottom:14px}
+  .stu.sgrid .nums{grid-template-columns:repeat(var(--nc,6),1fr)}
+  .stu.sgrid .nums button{min-height:76px;font-size:32px}
+  .stu.sgrid .nums button span{font-size:12px}
+  .stu.sgrid .sr .card.mini{padding:18px 20px}
+  .stu.sgrid .sr .mini .seat{min-height:72px}
+  .stu.sgrid .sr .mini .seat .nm{font-size:18px}
+  .stu.sgrid .sr .mini .seat .no{font-size:16px}
+  .stu.sgrid .sr .mini .grid{gap:8px}
+  .stu.sgrid .sr .front{font-size:16px;padding:8px}
+}
 /* 출력 */
 .printhead{display:none}
 @media print{
@@ -354,7 +369,7 @@ button.sm{padding:6px 12px;min-width:0}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.9.0";
+const VERSION = "2.9.1";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -1923,7 +1938,7 @@ function studentHTML(){
           : S.confirm ? `<div class="confirm"><div style="font-weight:800;margin-bottom:12px">${S.pick ? S.pick + "개를 걸어요.<br>한 번 걸면 돌려받을 수 없어요." : "이번 자리는 쉬어요."}</div><div class="row"><button class="ghost" style="flex:1;padding:14px" data-act="cancel">다시 고르기</button><button style="flex:1.4;padding:14px" data-act="bid" ${S.sending?"disabled":""}>확인</button></div></div>`
           : `<button class="wide" data-act="ask">${S.pick ? S.pick + "개 걸기" : "쉬기 (0개)"}</button>`;
         main = `<div class="card">${cd}<div class="muted">지금 열린 자리</div><div class="big">${n}번 자리</div>
-          <p class="muted" style="margin:6px 0 0">몇 개를 걸까요? 0은 쉬기예요.</p><div class="nums">${nums}</div>${btn}</div>`;
+          <p class="muted" style="margin:6px 0 0">몇 개를 걸까요? 0은 쉬기예요.</p><div class="nums" style="--nc:${Math.min(cap + 1, 6)}">${nums}</div>${btn}</div>`;
       }
     } else if(S.reveal){
       const r = S.reveal;
@@ -1948,7 +1963,7 @@ function studentHTML(){
     main = my ? `<div class="card center"><div class="muted">내 자리</div><div class="big">${S.seats[my] ? S.seats[my].n : ""}번</div><p class="muted">${S.results[my].by === "auction" ? "경매로 낙찰받은 자리예요" : "랜덤으로 정해진 자리예요"}</p></div>`
       : `<div class="card center"><h2>자리가 정해졌어요</h2><p class="muted">선생님 화면을 봐요.</p></div>`;
   }
-  return `${BAND}<div class="phead"><b>명당!</b><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}${head}${main}${S.err ? `<div class="card warnline">${esc(S.err)}</div>` : ""}${board}</div>`;
+  return `${BAND}<div class="phead"><b>명당!</b><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu sgrid"><div class="sl">${demo}${head}${main}${S.err ? `<div class="card warnline">${esc(S.err)}</div>` : ""}</div><div class="sr">${board}</div></div>`;
 }
 function onStudentClick(e){
   const el = e.target.closest("[data-act]"); if(!el || el.disabled) return;
