@@ -462,9 +462,9 @@ table.list td,table.list th{border-right:1.5px solid var(--border-subtle)}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "3.1.0";
+const VERSION = "3.1.1";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
-const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
+const ICON = '<img src="icon-192.png" alt="" style="width:100%;height:auto;display:block">';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
 const $app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1615,9 +1615,9 @@ function rulesHTML(){
 }
 function loginHTML(){
   return `<div class="wrap" style="max-width:560px"><div class="card center" style="margin-top:40px;padding:36px 28px">
-    <div style="width:120px;margin:0 auto 10px">${ICON}</div>
-    <div class="big">명당!</div><div class="muted" style="font-size:17px;margin-bottom:22px">교실 자리 정하기 · 바둑돌 경매와 룰렛</div>
-    <button class="wide soft" data-act="login" ${T.loginBusy ? "disabled" : ""}>${T.loginBusy ? "로그인하는 중..." : "구글 계정으로 시작하기"}</button>
+    <img src="logo.png" alt="명당! Sweet Spot" style="height:96px;width:auto;display:block;margin:0 auto 10px">
+    <div class="muted" style="font-size:17px;margin-bottom:22px">교실 자리 정하기 · 바둑돌 경매와 룰렛</div>
+    <button class="wide" data-act="login" ${T.loginBusy ? "disabled" : ""}>${T.loginBusy ? "로그인하는 중..." : "구글 계정으로 시작하기"}</button>
     <p class="muted" style="margin-top:16px">선생님만 로그인해요. 자리 배치와 지난 자리표가 계정에 저장돼서 어느 컴퓨터에서든 이어서 쓸 수 있어요. 아이들은 QR만 찍고 들어와요.</p>
     ${T.loginErr ? `<p class="warnline">${esc(T.loginErr)}</p>` : ""}
   </div></div>`;
