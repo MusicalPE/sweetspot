@@ -30,8 +30,8 @@
   --seat-q-bg:#FBF8F2; --seat-q-border:#2D728F; --seat-drawn-bg:#F5B82E; --seat-drawn-border:#1E1E1E;
   --seat-mine-bg:#2D728F; --seat-mine-border:#1E1E1E;
   --stone-used-border:#B5AC9F;
-  --shadow-solid:2px 2px 0 0 #1E1E1E; --shadow-solid-lg:4px 4px 0 0 #1E1E1E;
-  --radius-sm:4px; --radius-md:8px; --radius-lg:12px; --radius-pill:999px;
+  --shadow-solid:3px 3px 0 0 #1E1E1E; --shadow-solid-sm:2px 2px 0 0 #1E1E1E; --shadow-solid-lg:4px 4px 0 0 #1E1E1E; --shadow-modal:6px 6px 0 0 #1E1E1E;
+  --radius-sm:6px; --radius-md:10px; --radius-lg:14px; --radius-pill:999px;
   --font-display:'Gowun Batang',serif; --font-sans:'Pretendard Variable','Pretendard',-apple-system,'Noto Sans KR','Malgun Gothic',sans-serif;
   /* 예전 이름 호환 */
   --ink:var(--ink-primary); --sub:var(--ink-secondary); --line:var(--border-subtle); --main:var(--obang-cheong); --main2:var(--obang-cheong-tint); --red:var(--obang-jeok);
@@ -370,6 +370,48 @@ input,select{border:2px solid var(--ink-primary);border-radius:var(--radius-md)}
 .stamp.fail .badge{background:#fff}
 .bar .t{border:1.5px solid var(--border-subtle)}
 .bar.win .b{background:var(--obang-hwang);box-shadow:inset 0 0 0 2px var(--ink-primary)}.bar.win{color:var(--ink-primary)}
+/* ===== 디자인 3.1 (제미나이 PART 3 시안 반영) ===== */
+html,body{background-image:radial-gradient(rgba(30,30,30,.045) 1px,transparent 0);background-size:18px 18px}
+.band{height:5px}
+.top h1 small{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--ink-primary);padding-left:12px;border-left:2px solid var(--border-subtle)}
+button{box-shadow:var(--shadow-solid-sm);min-height:44px}
+button.ghost{box-shadow:none}
+.card{box-shadow:var(--shadow-solid)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--bg-hanji-deep);border:2px solid var(--ink-primary);border-radius:var(--radius-md);padding:3px;gap:3px}
+.seg button{background:transparent;border:1.5px solid transparent;box-shadow:none;color:var(--ink-secondary);padding:8px 14px;min-height:40px;border-radius:7px}
+.seg button.on{background:var(--obang-hwang);color:var(--ink-primary);border-color:var(--ink-primary);box-shadow:1px 1px 0 var(--ink-primary)}
+.seg button:disabled{opacity:.4}
+.front{background:#2E4B3E;color:#FBF8F2;border:2px solid var(--ink-primary);border-radius:var(--radius-sm);box-shadow:var(--shadow-solid-sm);font-family:var(--font-display);letter-spacing:.06em}
+.seat{border:2px solid var(--ink-primary);box-shadow:var(--shadow-solid-sm)}
+.seat.open{background:var(--obang-hwang);border:3px solid var(--ink-primary);box-shadow:4px 4px 0 var(--ink-primary);transform:translate(-1px,-1px)}
+.seat.open .st{background:var(--ink-primary);color:var(--obang-hwang);border-radius:4px;padding:2px 8px}
+.seat.sold .st{background:var(--obang-hwang-tint)}
+.seat.failed{background:repeating-linear-gradient(-45deg,#EAE4DA 0 8px,#DFD7CA 8px 16px);border:2px solid var(--ink-primary);box-shadow:var(--shadow-solid-sm)}
+.seat.q{background:var(--bg-hanji-deep);border:2px solid var(--ink-primary)}
+.seat.q .nm{color:var(--ink-muted)}
+.mini .seat{border-width:1.5px;box-shadow:none}
+.mini .seat.open{border-width:2px;box-shadow:2px 2px 0 var(--ink-primary)}
+.stone{box-shadow:0 0 0 1.5px var(--ink-primary),0 2px 3px rgba(0,0,0,.2)}
+.stone.used{box-shadow:none}
+.chip{background:#fff;border:2px solid var(--ink-primary);box-shadow:1px 1px 0 var(--ink-primary)}
+.chip button{box-shadow:none;min-height:0}
+table.list{border:2px solid var(--ink-primary);background:#fff}
+table.list th{border-bottom:2px solid var(--ink-primary)}
+table.list td,table.list th{border-right:1.5px solid var(--border-subtle)}
+.modal{background:var(--bg-hanji);border:2px solid var(--ink-primary);box-shadow:var(--shadow-modal)}
+.tabs{background:var(--bg-hanji-deep);border:2px solid var(--ink-primary);border-radius:var(--radius-md);padding:0 8px}
+.tabs button{border-bottom:3px solid transparent;min-height:0}
+.tabs button.on{border-bottom-color:var(--ink-primary);background:var(--bg-hanji)}
+.cdbox .cdbar{height:14px;border:2px solid var(--ink-primary);border-radius:999px}
+.cdbox .cdbar i{background:var(--obang-cheong)}
+.cdbox.hot .cdbar i{background:var(--obang-jeok)}
+.cdbox .cdnum{color:var(--ink-primary)}
+.gift{background:var(--ink-primary);color:#fff;border:2px solid var(--obang-hwang);border-radius:var(--radius-md);box-shadow:var(--shadow-solid)}
+.gbar{background:var(--ink-primary);color:#fff;border-radius:999px;padding:8px 10px 8px 20px;box-shadow:var(--shadow-modal);width:fit-content;max-width:100%}
+.gbar b{color:var(--obang-hwang)}
+.gbar button{min-height:36px;padding:6px 14px}
+.nums button{min-height:66px}
+.nums{grid-template-columns:repeat(3,1fr)}
 /* 넓은 화면(태블릿 가로·웨일북): 두 칸 */
 @media (min-width:900px){
   .stu.sgrid{max-width:1320px;display:grid;grid-template-columns:minmax(380px,440px) 1fr;gap:22px;align-items:start;padding:18px 24px 30px}
@@ -420,7 +462,7 @@ input,select{border:2px solid var(--ink-primary);border-radius:var(--radius-md)}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "3.0.0";
+const VERSION = "3.1.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
