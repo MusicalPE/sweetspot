@@ -315,6 +315,10 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 .edwrap{padding:14px;margin:-14px}
 .marq{position:fixed;border:2px dashed var(--obang-hwang);background:rgba(224,168,46,.12);pointer-events:none;z-index:60}
 .board.edit .cell.gsel,.fdesk.gsel{outline:3px solid var(--obang-hwang);outline-offset:2px}
+.bonus{display:inline-block;font-size:13px;font-weight:800;color:#fff;background:var(--obang-cheong);border-radius:999px;padding:1px 8px;vertical-align:middle}
+td.give{white-space:nowrap}td.give button{padding:4px 10px;min-width:0;margin-left:4px}
+button.sm{padding:6px 12px;min-width:0}
+.gift{margin:0 0 10px;padding:12px 14px;border-radius:12px;background:var(--obang-hwang);color:var(--ink-primary,#2b2622);font-weight:800;text-align:center;animation:pop .5s ease}
 /* 출력 */
 .printhead{display:none}
 @media print{
@@ -350,7 +354,7 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.8.0";
+const VERSION = "2.9.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -681,7 +685,7 @@ const isUserP = p => p === "custom" || p === "free";
 function saveSetup(){ if(T.preset === "custom") LS.set("customLayout", T.layout); if(T.preset === "free") LS.set("freeLayout", T.layout); LS.set("preset", T.preset); LS.set("n", T.n); LS.set("layout", T.layout); LS.set("max", T.maxStones); }
 function rs(){
   const r = T.room || {};
-  return { meta:r.meta||{}, seats:r.seats||{}, cur:r.current||{}, students:r.students||{}, ledger:r.ledger||{},
+  return { meta:r.meta||{}, seats:r.seats||{}, cur:r.current||{}, students:r.students||{}, ledger:r.ledger||{}, bonus:r.bonus||{},
            bids:r.bids||{}, wins:r.wins||{}, choice:r.choice||{}, reveal:r.reveal||null, results:r.results||{} };
 }
 const left = (uid, meta, ledger) => Math.max(0, (meta.maxStones||0) - (ledger[uid]||0));
@@ -1549,10 +1553,21 @@ function tLobby(){
     </div></div>`;
 }
 function stoneTable(){
-  const { meta, students, ledger, wins } = rs();
+  const { meta, students, ledger, wins, bonus } = rs();
   const rows = Object.entries(students).sort((a,b) => (a[1].no || 0) - (b[1].no || 0) || String(a[1].name).localeCompare(String(b[1].name), "ko"))
-    .map(([u, s]) => `<tr><td>${esc(dn(s.name))}</td><td>${stonesHTML(left(u, meta, ledger), meta.maxStones)}</td><td>${Object.keys(wins[u]||{}).length || ""}</td></tr>`).join("");
-  return `<table class="list"><tr><th>이름</th><th>남은 돌</th><th>낙찰</th></tr>${rows}</table>`;
+    .map(([u, s]) => { const lf = left(u, meta, ledger), bn = bonus[u] || 0;
+      return `<tr><td>${esc(dn(s.name))}</td><td>${stonesHTML(lf, Math.max(meta.maxStones, lf))} <b class="muted">${lf}</b>${bn ? ` <span class="bonus">+${bn}</span>` : ""}</td><td>${Object.keys(wins[u]||{}).length || ""}</td>
+        <td class="give"><button class="ghost sm" data-act="giveStone" data-v="${u},-1" ${lf > 0 && bn > 0 ? "" : "disabled"} title="준 돌 하나 거두기">−</button><button class="soft sm" data-act="giveStone" data-v="${u},1" title="돌 하나 더 주기">+1</button></td></tr>`; }).join("");
+  return `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="muted">+1을 누르면 그 학생에게 바둑돌을 하나 더 줘요.</span><button class="soft sm" data-act="giveAll" ${Object.keys(students).length ? "" : "disabled"}>모두에게 +1</button></div>
+    <table class="list"><tr><th>이름</th><th>남은 돌</th><th>낙찰</th><th>돌 더 주기</th></tr>${rows}</table>`;
+}
+async function giveStones(list, d){
+  const { ledger, bonus, meta } = rs(); const up = {};
+  for(const u of list){
+    if(d < 0 && (!(bonus[u] > 0) || left(u, meta, ledger) <= 0)) continue;
+    up["ledger/" + u] = (ledger[u] || 0) - d; up["bonus/" + u] = (bonus[u] || 0) + d || null;
+  }
+  if(Object.keys(up).length) await roomUpdate(up);
 }
 function tAuction(){
   const { meta, seats, cur, students, bids, reveal } = rs();
@@ -1767,6 +1782,8 @@ function onTeacherClick(e){
     case "drawall": drawAll(); break;
     case "complete": completeDraw(); break;
     case "toggleStones": T.showStones = !T.showStones; render(); break;
+    case "giveStone": { const [u, d] = v.split(","); giveStones([u], +d); break; }
+    case "giveAll": { if(confirm("학생 모두에게 바둑돌을 하나씩 더 줄까요?")) giveStones(Object.keys(rs().students), 1); break; }
     case "toggleQR": T.showQR = !T.showQR; render(); break;
     case "view": T.view = v; render(); break;
     case "print": window.print(); break;
@@ -1803,7 +1820,7 @@ function studentInit(){
   const base = "rooms/" + ROOM + "/";
   const sub = (p, k, d) => DB.on(base + p, v => { S[k] = v == null ? d : v; render(); });
   sub("meta", "meta", null); sub("seats", "seats", {}); sub("students", "students", {});
-  sub("ledger/" + DB.uid, "ledger", 0); sub("wins/" + DB.uid, "wins", {}); sub("reveal", "reveal", null);
+  DB.on(base + "ledger/" + DB.uid, v => { const nv = v == null ? 0 : v; if(S.ledgerSeen && nv < S.ledger){ S.gift = (S.gift || 0) + (S.ledger - nv); clearTimeout(S.giftT); S.giftT = setTimeout(() => { S.gift = 0; render(); }, 4000); } S.ledgerSeen = true; S.ledger = nv; render(); }); sub("wins/" + DB.uid, "wins", {}); sub("reveal", "reveal", null);
   sub("results", "results", {}); sub("choice/" + DB.uid, "choice", null); sub("rolling", "rolling", null); sub("nums", "roster", null); sub("claims", "claims", {});
   DB.on(base + "current", v => {
     S.cur = v || {};
@@ -1879,8 +1896,8 @@ function studentHTML(){
       <button class="wide" data-act="join">들어가기</button>
       ${S.err ? `<p class="warnline">${esc(S.err)}</p>` : ""}</div></div>`;
   }
-  const max = S.meta.maxStones, mine = Math.max(0, max - (S.ledger || 0)), cap = S.meta.maxBid ? Math.min(S.meta.maxBid, max) : max;
-  const head = `<div class="card center" style="padding:12px 16px"><div class="row"><b style="font-size:20px">${esc(me.name)}</b><span style="flex:1"></span><span style="font-weight:800;color:var(--obang-cheong)">남은 돌 ${mine}개</span></div><div style="margin-top:10px" class="stones lg">${stonesHTML(mine, max).replace('<span class="stones">','').replace(/<\/span>$/,'')}</div></div>`;
+  const max = S.meta.maxStones, mine = Math.max(0, max - (S.ledger || 0)), cap = S.meta.maxBid ? S.meta.maxBid : Math.max(max, mine);
+  const head = (S.gift ? `<div class="gift">선생님이 바둑돌 ${S.gift}개를 더 주셨어요!</div>` : "") + `<div class="card center" style="padding:12px 16px"><div class="row"><b style="font-size:20px">${esc(me.name)}</b><span style="flex:1"></span><span style="font-weight:800;color:var(--obang-cheong)">남은 돌 ${mine}개</span></div><div style="margin-top:10px" class="stones lg">${stonesHTML(mine, Math.max(max, mine)).replace('<span class="stones">','').replace(/<\/span>$/,'')}</div></div>`;
   const list = seatsFromRoom(S.seats);
   const board = `<div class="card mini">${boardHTML({ rows:S.meta.rows, cols:S.meta.cols, seats:list, cell:sSeatCell })}</div>`;
   const st = S.meta.status; let main = "";
