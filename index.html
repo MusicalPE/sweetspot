@@ -8,28 +8,31 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="명당! Sweet Spot · 교실 자리 정하기">
 <meta property="og:description" content="아이들은 바둑돌을 걸어 명당을 차지하고, 남은 자리는 룰렛으로! 조건 맞춤 바로 배치와 출력까지">
-<meta property="og:image" content="https://musicalpe.github.io/sweetspot/og.png">
+<meta property="og:image" content="https://musicalpe.github.io/sweetspot/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://musicalpe.github.io/sweetspot/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
-  --bg-hanji:#F4EDDC; --bg-hanji-card:#FAF6EC; --bg-hanji-deep:#E8DEC6;
-  --ink-primary:#2B2622; --ink-secondary:#5C544B; --ink-muted:#8A8073;
-  --border-subtle:#D5C9B1; --border-strong:#2B2622;
-  --obang-cheong:#2E6F62; --obang-cheong-tint:#E4EFEA; --obang-jeok:#C8452E; --obang-jeok-tint:#F9E6E2;
-  --obang-hwang:#E0A82E; --obang-hwang-tint:#FDF3D7; --obang-baek:#FAF6EC; --obang-heuk:#2B2622;
-  --seat-ready-bg:#FAF6EC; --seat-ready-border:#C4B79E; --seat-open-bg:#FDF3D7; --seat-open-border:#D49317;
-  --seat-sold-bg:#F9E6E2; --seat-sold-border:#C8452E; --seat-failed-bg:#E3DDD0; --seat-failed-border:#9E9587;
-  --seat-q-bg:#F4EDDC; --seat-q-border:#2E6F62; --seat-drawn-bg:#E0A82E; --seat-drawn-border:#2B2622;
-  --seat-mine-bg:#2E6F62; --seat-mine-border:#1D4B42;
-  --stone-used-border:#A89E8E;
-  --radius-sm:6px; --radius-md:12px; --radius-lg:18px; --radius-pill:999px;
-  --font-display:'Gowun Batang',serif; --font-sans:'Pretendard Variable','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;
+  --bg-hanji:#FBF8F2; --bg-hanji-card:#FFFFFF; --bg-hanji-deep:#F4EDE2;
+  --ink-primary:#1E1E1E; --ink-secondary:#5A554E; --ink-muted:#8A847B;
+  --border-subtle:#D9D0C3; --border-strong:#1E1E1E;
+  --obang-cheong:#2D728F; --obang-cheong-tint:#EAF2F6; --obang-jeok:#C84B31; --obang-jeok-tint:#F9EAE6;
+  --obang-hwang:#F5B82E; --obang-hwang-tint:#FDF4DE; --obang-baek:#FFFFFF; --obang-heuk:#2B2B2B;
+  --seat-ready-bg:#FFFFFF; --seat-ready-border:#D9D0C3; --seat-open-bg:#FDF4DE; --seat-open-border:#1E1E1E;
+  --seat-sold-bg:#FFFFFF; --seat-sold-border:#1E1E1E; --seat-failed-bg:#E8E8E6; --seat-failed-border:#8A847B;
+  --seat-q-bg:#FBF8F2; --seat-q-border:#2D728F; --seat-drawn-bg:#F5B82E; --seat-drawn-border:#1E1E1E;
+  --seat-mine-bg:#2D728F; --seat-mine-border:#1E1E1E;
+  --stone-used-border:#B5AC9F;
+  --shadow-solid:2px 2px 0 0 #1E1E1E; --shadow-solid-lg:4px 4px 0 0 #1E1E1E;
+  --radius-sm:4px; --radius-md:8px; --radius-lg:12px; --radius-pill:999px;
+  --font-display:'Gowun Batang',serif; --font-sans:'Pretendard Variable','Pretendard',-apple-system,'Noto Sans KR','Malgun Gothic',sans-serif;
   /* 예전 이름 호환 */
   --ink:var(--ink-primary); --sub:var(--ink-secondary); --line:var(--border-subtle); --main:var(--obang-cheong); --main2:var(--obang-cheong-tint); --red:var(--obang-jeok);
 }
@@ -319,6 +322,54 @@ select{font:inherit;padding:8px 10px;border:2px solid var(--border-strong);borde
 td.give{white-space:nowrap}td.give button{padding:4px 10px;min-width:0;margin-left:4px}
 button.sm{padding:6px 12px;min-width:0}
 .gift{margin:0 0 10px;padding:12px 14px;border-radius:12px;background:var(--obang-hwang);color:var(--ink-primary,#2b2622);font-weight:800;text-align:center;animation:pop .5s ease}
+/* ===== 디자인 3.0 (한 벌의 규칙: 2px 먹선 + 2px 그림자 + 황은 '지금·선택'만) ===== */
+html,body{background-image:none}
+.band{height:4px}
+.topbar{background:#fff;border-bottom:2px solid var(--ink-primary)}
+.top h1 .logo{height:44px;width:auto;display:block}
+.top h1 small{font-family:var(--font-sans);font-size:15px;font-weight:700;color:var(--ink-secondary);padding-left:12px;border-left:2px solid var(--border-subtle)}
+.phead{background:#fff;border-bottom:2px solid var(--ink-primary)}
+.phead .plogo{height:34px;width:auto;display:block}
+button{border:2px solid var(--ink-primary);box-shadow:var(--shadow-solid);border-radius:var(--radius-md);background:var(--obang-heuk);color:#fff;transition:transform .08s,box-shadow .08s}
+button:not(:disabled):active{transform:translate(2px,2px);box-shadow:none}
+button.soft{background:#fff;color:var(--ink-primary);border-color:var(--ink-primary)}
+button.ghost{background:#fff;color:var(--ink-primary);border-color:var(--ink-primary);box-shadow:none}
+button.gold{background:var(--obang-hwang);color:var(--ink-primary);border-color:var(--ink-primary)}
+button.warn{background:var(--obang-jeok);color:#fff;border-color:var(--ink-primary)}
+button:disabled{box-shadow:none}
+input,select{border:2px solid var(--ink-primary);border-radius:var(--radius-md)}
+.card{background:#fff;border:2px solid var(--ink-primary);border-radius:var(--radius-lg);box-shadow:var(--shadow-solid)}
+.card h2{border-bottom:2px solid var(--border-subtle)}
+.seg button{background:#fff;color:var(--ink-primary);border:2px solid var(--ink-primary);box-shadow:none}
+.seg button.on{background:var(--obang-hwang);color:var(--ink-primary);border-color:var(--ink-primary);box-shadow:var(--shadow-solid)}
+.tag{background:var(--bg-hanji-deep);border:2px solid var(--ink-primary)}
+.tabs button{box-shadow:none}
+.tabs button.on{border-bottom-color:var(--obang-hwang)}
+.namegrid button.on{background:var(--obang-hwang);color:var(--ink-primary);border-color:var(--ink-primary)}
+.nums button{border-radius:var(--radius-md);border:2px solid var(--ink-primary);box-shadow:var(--shadow-solid)}
+.nums button.on{background:var(--obang-hwang);border:2px solid var(--ink-primary);box-shadow:var(--shadow-solid-lg)}
+.nums button:disabled{box-shadow:none}
+.seat{border-radius:var(--radius-md)}
+.seat.g1{background:var(--obang-cheong-tint)}.seat.g2{background:var(--obang-jeok-tint)}.seat.g3{background:#FAFAF7}
+.seat.open{background:var(--obang-hwang-tint);border:3px solid var(--ink-primary);box-shadow:0 0 0 4px var(--obang-hwang),4px 4px 0 4px rgba(30,30,30,.9)}
+.seat.open .no{color:var(--ink-primary)}
+.seat.sold{border:2px solid var(--ink-primary);box-shadow:var(--shadow-solid)}
+.seat.sold .st{border:2px solid var(--ink-primary);color:var(--ink-primary);background:var(--obang-hwang)}
+.seat.failed{background:repeating-linear-gradient(135deg,#ECEBE7 0 8px,#E2E0DA 8px 16px);border:2px dashed var(--ink-muted)}
+.mini .seat.sold,.mini .seat{box-shadow:none}
+.demo{border:2px solid var(--ink-primary)}
+.ill{display:block;margin:0 auto 6px;width:min(260px,70%);height:auto}
+.ill.sm{width:min(190px,55%)}
+.splash{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F6EFDD}
+.splash img{width:min(300px,62vw);height:auto;border-radius:18px}
+@media (max-width:640px){ .top h1 .logo{height:34px} .top h1 small{display:none} }
+.front{background:var(--obang-heuk);color:#fff;border:2px solid var(--ink-primary);box-shadow:var(--shadow-solid)}
+.stamp{border:2px solid var(--ink-primary);background:var(--obang-hwang-tint);box-shadow:var(--shadow-solid)}
+.stamp .badge{border:2px solid var(--ink-primary);color:var(--ink-primary);background:var(--obang-hwang)}
+.stamp.fail{border:2px dashed var(--ink-muted);background:#F1F0EC;box-shadow:none}
+.stamp.fail .badge{background:#fff}
+.bar .t{border:1.5px solid var(--border-subtle)}
+.bar.win .b{background:var(--obang-hwang);box-shadow:inset 0 0 0 2px var(--ink-primary)}.bar.win{color:var(--ink-primary)}
 /* 넓은 화면(태블릿 가로·웨일북): 두 칸 */
 @media (min-width:900px){
   .stu.sgrid{max-width:1320px;display:grid;grid-template-columns:minmax(380px,440px) 1fr;gap:22px;align-items:start;padding:18px 24px 30px}
@@ -369,7 +420,7 @@ button.sm{padding:6px 12px;min-width:0}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "2.9.1";
+const VERSION = "3.0.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect width="300" height="300" rx="66" fill="#2b2622"/><circle cx="150" cy="150" r="122" fill="#f4eddc"/><rect x="66" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="66" width="48" height="48" rx="10" fill="#4a4038"/><rect x="186" y="66" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="66" y="126" width="48" height="48" rx="10" fill="#2e6f62"/><rect x="126" y="126" width="48" height="48" rx="10" fill="#e0a82e"/><rect x="186" y="126" width="48" height="48" rx="10" fill="#ffffff" stroke="#cfc6b3" stroke-width="3"/><rect x="66" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="126" y="186" width="48" height="48" rx="10" fill="#c8452e"/><rect x="186" y="186" width="48" height="48" rx="10" fill="#e6ddc8"/><rect x="147" y="84" width="6" height="64" rx="3" fill="#2b2622"/><path d="M153 86 L194 100 L153 114 Z" fill="#c8452e"/></svg>';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -622,7 +673,7 @@ function layoutSeats(L){
   });
 }
 /* 모둠 색 · 분단 · 짝 */
-const GCOL = [["#F6D9D2","#C8452E"],["#D6E9E3","#2E6F62"],["#F7E9C0","#B7861A"],["#DCE3F3","#3D5A99"],["#EAD9EE","#7C4C8A"],["#E4EED3","#5C7A2E"],["#F3DDE8","#A8456E"],["#D9ECEF","#2F7F8A"]];
+const GCOL = [["#E6C5C5","#9E4F4F"],["#E8D4B8","#8E6A33"],["#D4E2C7","#557A3C"],["#C5DCE6","#2D728F"],["#D2C8E3","#5E4C8A"],["#E5D2E6","#87508A"],["#CBE3D6","#2F7A57"],["#E2DCD2","#6E665B"]];
 function colGroups(cols, seats){
   const colHas = Array(cols).fill(false); seats.forEach(s => { if(s.c < cols) colHas[s.c] = true; });
   const grp = []; let g = 0, prevSeat = false;
@@ -1696,7 +1747,7 @@ function teacherHTML(){
   } else if(T.draft){
     body = tDraft();
   } else body = tSetup();
-  const brand = `<h1 class="home" data-act="home" title="처음으로" role="button">${ICON}<span>명당!<small>교실 자리 정하기</small></span></h1>`;
+  const brand = `<h1 class="home" data-act="home" title="처음으로" role="button"><img class="logo" src="logo.png" alt="명당! Sweet Spot"><small>교실 자리 정하기</small></h1>`;
   if(T.needLogin) return `${BAND}<div class="topbar"><div class="top">${brand}</div></div>${loginHTML()}<div class="foot">명당! ${VERSION} · 음악적체육인</div>`;
   return `${BAND}<div class="topbar noprint"><div class="top">${brand}<span class="sp"></span>${right}<button class="ghost" data-act="help">사용 방법</button><button class="ghost" data-act="settings">설정</button></div></div><div class="wrap">${demo}${body}</div>
     <div class="foot noprint">명당! ${VERSION} · 음악적체육인</div>${settingsHTML()}${helpHTML()}${rulesHTML()}`;
@@ -1890,22 +1941,22 @@ function sSeatCell(s){
   return `<div class="${cls}">${no}${nm}<div class="st">${st}</div></div>`;
 }
 function studentHTML(){
-  if(S.meta === undefined) return `<div class="stu"><div class="card center muted">연결하는 중...</div></div>`;
+  if(S.meta === undefined) return `<div class="splash"><img src="splash.jpg" alt="명당! 교실 자리 정하기"><div class="muted">연결하는 중...</div></div>`;
   if(S.meta === null) return `<div class="stu"><div class="card center"><h2>방을 찾을 수 없어요</h2><p class="muted">방 번호 ${esc(ROOM)} 이(가) 없거나 이미 닫혔어요. 선생님 화면의 QR을 다시 찍어 주세요.</p></div></div>`;
   const me = S.students[DB.uid];
   const demo = DB.demo ? `<div class="demo">체험 모드 — 같은 컴퓨터의 창끼리만 연결돼요.</div>` : "";
   if(!me){
-    if(S.meta.locked) return `${BAND}<div class="phead"><b>명당!</b><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}<div class="card center"><h2>입장이 마감됐어요</h2><p class="muted">선생님께 말씀드려 주세요.</p></div></div>`;
+    if(S.meta.locked) return `${BAND}<div class="phead"><img class="plogo" src="logo.png" alt="명당!"><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}<div class="card center"><h2>입장이 마감됐어요</h2><p class="muted">선생님께 말씀드려 주세요.</p></div></div>`;
     if(S.roster){
       const list = Object.entries(S.roster).sort((a,b) => a[1].no - b[1].no);
       const btns = list.map(([id, p]) => { const taken = S.claims[id] && S.claims[id] !== DB.uid; return `<button class="${S.pickSid === id ? "on" : ""}" data-act="pickName" data-v="${id}" ${taken ? "disabled" : ""}>${p.no}번</button>`; }).join("");
       const sel = S.pickSid && S.roster[S.pickSid];
-      return `${BAND}<div class="phead"><b>명당!</b><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}<div class="card"><h2>내 번호를 눌러요</h2>
+      return `${BAND}<div class="phead"><img class="plogo" src="logo.png" alt="명당!"><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}<div class="card"><h2>내 번호를 눌러요</h2>
         <div class="namegrid">${btns}</div>
         ${sel ? `<div class="confirm" style="margin-top:12px"><div style="font-weight:800;margin-bottom:10px">${sel.no}번 맞아요?</div><div class="row"><button class="ghost" style="flex:1" data-act="pickName" data-v="">아니요</button><button style="flex:1.4" data-act="joinRoster">네, 들어가기</button></div></div>` : '<p class="muted">흐리게 보이는 번호는 이미 들어온 친구예요.</p>'}
         ${S.err ? `<p class="warnline">${esc(S.err)}</p>` : ""}</div></div>`;
     }
-    return `${BAND}<div class="phead"><b>명당!</b><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}<div class="card"><h2>방 들어가기</h2>
+    return `${BAND}<div class="phead"><img class="plogo" src="logo.png" alt="명당!"><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu">${demo}<div class="card"><h2>방 들어가기</h2>
       <p class="muted">이름을 넣고 들어가요.</p>
       <input id="nameIn" maxlength="12" placeholder="이름" value="${esc(LS.get("name",""))}" style="width:100%;font-size:20px;margin-bottom:10px" autocomplete="off">
       <button class="wide" data-act="join">들어가기</button>
@@ -1942,9 +1993,9 @@ function studentHTML(){
       }
     } else if(S.reveal){
       const r = S.reveal;
-      const myLine = r.wu === DB.uid ? `<div class="big" style="color:var(--main)">낙찰받았어요!</div>` : "";
+      const myLine = r.wu === DB.uid ? `<img class="ill" src="ill-win.webp" alt="낙찰받았어요!">` : (!r.wu ? `<img class="ill sm" src="ill-fail.webp" alt="유찰되었어요">` : "");
       main = `<div class="card">${myLine}${revealHTML(r, S.students)}</div><div class="card center muted">다음 자리를 기다려요</div>`;
-    } else main = `<div class="card center"><h2>곧 자리가 열려요</h2><p class="muted">선생님 화면을 봐요.</p></div>`;
+    } else main = `<div class="card center"><img class="ill sm" src="ill-wait.webp" alt="아직 열린 자리가 없어요"><p class="muted">곧 자리가 열려요. 선생님 화면을 봐요.</p></div>`;
     if(myWins.length) main += `<div class="card"><b>내가 낙찰받은 자리</b> ${myWins.map(id => S.seats[id].n + "번").join(", ")}<p class="muted" style="margin:4px 0 0">낙찰받아도 계속 참여할 수 있어요. 마지막에 하나만 골라요.</p></div>`;
   } else if(st === "choose"){
     if(myWins.length > 1){
@@ -1963,7 +2014,7 @@ function studentHTML(){
     main = my ? `<div class="card center"><div class="muted">내 자리</div><div class="big">${S.seats[my] ? S.seats[my].n : ""}번</div><p class="muted">${S.results[my].by === "auction" ? "경매로 낙찰받은 자리예요" : "랜덤으로 정해진 자리예요"}</p></div>`
       : `<div class="card center"><h2>자리가 정해졌어요</h2><p class="muted">선생님 화면을 봐요.</p></div>`;
   }
-  return `${BAND}<div class="phead"><b>명당!</b><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu sgrid"><div class="sl">${demo}${head}${main}${S.err ? `<div class="card warnline">${esc(S.err)}</div>` : ""}</div><div class="sr">${board}</div></div>`;
+  return `${BAND}<div class="phead"><img class="plogo" src="logo.png" alt="명당!"><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu sgrid"><div class="sl">${demo}${head}${main}${S.err ? `<div class="card warnline">${esc(S.err)}</div>` : ""}</div><div class="sr">${board}</div></div>`;
 }
 function onStudentClick(e){
   const el = e.target.closest("[data-act]"); if(!el || el.disabled) return;
