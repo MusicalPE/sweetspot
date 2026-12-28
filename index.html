@@ -2,6 +2,15 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>
+/* 카카오톡 안에서 열리면 휴대폰의 기본 브라우저로 넘김 */
+(function(){
+  var ua = navigator.userAgent || "", stay = false;
+  try{ stay = sessionStorage.getItem("sa_stay") === "1"; }catch(e){}
+  if(!/KAKAOTALK/i.test(ua) || /scrap/i.test(ua) || stay) return;
+  window.OPEN_OUT = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>명당!</title>
 <meta name="description" content="바둑돌 경매와 룰렛으로 정하는 교실 자리 배치 · 명당! Sweet Spot">
@@ -429,6 +438,7 @@ table.list td,table.list th{border-right:1.5px solid var(--border-subtle)}
 }
 /* 출력 */
 .printonly{display:none}
+.outbtn{display:block;padding:15px;border:2px solid var(--ink-primary);border-radius:var(--radius-md);background:var(--obang-hwang);color:var(--ink-primary);font-weight:800;font-size:18px;text-decoration:none;box-shadow:var(--shadow-solid)}
 .fxrow{flex-wrap:nowrap;padding:5px 0;align-items:flex-start}
 .fxrow input{margin-top:5px;flex:none}
 .nofx .board *,.nofx .spinwrap *{animation:none!important;transition:none!important}
@@ -487,7 +497,7 @@ table.list td,table.list th{border-right:1.5px solid var(--border-subtle)}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "3.5.0";
+const VERSION = "3.6.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<img src="icon-192.png" alt="" style="width:100%;height:auto;display:block">';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -799,7 +809,7 @@ function seatMeta(seats, cols){
 }
 
 /* 애니메이션 효과: 하나씩 켜고 끔 */
-const FXS = [["crowd","바로 배치: 기수들이 뛰어다니다 구름으로 덮이기"],["rider","말 탄 기수가 달려와 깃발 꽂기"],["flag","깃발이 내려와 꽂히기"],["cloud","구름이 몰려오고 걷히기"],["vein","산의 기운이 자리로 흘러가기"],["sky","해와 달 움직이기"],["spin","남은 자리 룰렛 돌리기"]];
+const FXS = [["crowd","바로 배치: 기수들이 뛰어다니다 구름으로 덮이기"],["talk","뛰어다니는 기수들이 한마디씩 하기"],["rider","말 탄 기수가 달려와 깃발 꽂기"],["flag","깃발이 내려와 꽂히기"],["cloud","구름이 몰려오고 걷히기"],["vein","산의 기운이 자리로 흘러가기"],["sky","해와 달 움직이기"],["spin","남은 자리 룰렛 돌리기"]];
 function loadFx(){ const o = LS.get("fx", null) || {}, r = {}; FXS.forEach(([k]) => r[k] = o[k] != null ? !!o[k] : k === "rider" ? LS.get("rider", true) !== false : true); return r; }
 const calmPC = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 const fx = k => !!T.fx[k] && !calmPC();
@@ -1507,7 +1517,7 @@ function swapIn(list, aId, bId, keys){
 /* ---------- 말 탄 기수: 벙거지(전립)에 철릭 차림으로 깃발을 들고 달려와 땅에 꽂음 ---------- */
 function makeRider(root,INK){
   const leg=(x,y,far)=>{ const c=far?"#6E3A22":"#8F4E2E"; return `<g class="lg" data-x="${x}" data-y="${y}"><path d="M0 0V22" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><g class="kn"><path d="M0 0V19" stroke="${INK}" stroke-width="10.5" stroke-linecap="round"/><path d="M0 0V18" stroke="${c}" stroke-width="5.5" stroke-linecap="round"/><path d="M-4.5 18H5L8 26H-5Z" fill="#2B2522" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/></g><path d="M0 0V22" stroke="${c}" stroke-width="10" stroke-linecap="round"/></g>`; };
-  root.insertAdjacentHTML("beforeend",`<g class="rider" style="pointer-events:none;display:none"><g class="dust"></g><g class="rb"><ellipse class="sh" cx="0" cy="2" rx="52" ry="7" fill="rgba(60,40,20,.22)"/><g class="hs">
+  root.insertAdjacentHTML("beforeend",`<g class="rider" style="pointer-events:none;display:none"><g class="dust"></g><g class="say" style="display:none"></g><g class="rb"><ellipse class="sh" cx="0" cy="2" rx="52" ry="7" fill="rgba(60,40,20,.22)"/><g class="hs">
     ${leg(27,-46,1)}${leg(-28,-48,1)}
     <path class="tl" d="M-42 -66C-58 -74 -70 -62 -84 -66C-78 -54 -66 -48 -52 -50C-46 -52 -42 -56 -41 -60Z" fill="#2B2522" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
     <path d="M-44 -58C-46 -72 -32 -78 -14 -74C0 -71 12 -73 20 -79C28 -92 36 -106 47 -113L50 -122L56 -111C64 -107 72 -97 79 -89C82 -84 77 -78 70 -80C63 -81 58 -84 53 -87C52 -74 47 -62 38 -53C31 -42 16 -40 2 -41C-14 -41 -26 -37 -36 -41C-46 -45 -46 -53 -44 -58Z" fill="#A65E37" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
@@ -1523,8 +1533,8 @@ function makeRider(root,INK){
       <g class="pf"><path d="M20 -62V-214" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M20 -62V-214" stroke="#E0A02A" stroke-width="3.200" stroke-linecap="round"/><path class="cl" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path class="cb" d="M18 -208V-168" stroke-width="8"/><circle cx="20" cy="-217" r="5" fill="#F5B82E" stroke="${INK}" stroke-width="2.4"/></g>
       <path d="M-8 -106C0 -98 8 -98 18 -102" stroke="${INK}" stroke-width="14" stroke-linecap="round" fill="none"/><path d="M-8 -106C0 -98 8 -98 16 -102" stroke="#3C87A6" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="20" cy="-103" r="5.500" fill="#F3D3B0" stroke="${INK}" stroke-width="2.4"/></g>
     </g></g></g>`);
-  const el=root.lastElementChild,q=c=>el.querySelector(c),rb=q(".rb"),hs=q(".hs"),dust=q(".dust"),legs=[...el.querySelectorAll(".lg")].map((g,i)=>({g,k:g.querySelector(".kn"),x:+g.dataset.x,y:+g.dataset.y,front:+g.dataset.x>0,o:[.5,0,0,.55][i]}));
-  let x=0,y=0,dir=1,s=1,W=0,on=false,mv=null,ph=0,last=0,raf=0,rear=0,gait=0,bye=0,flag=1,seed=0;
+  const el=root.lastElementChild,q=c=>el.querySelector(c),sayE=q(".say"),rb=q(".rb"),hs=q(".hs"),dust=q(".dust"),legs=[...el.querySelectorAll(".lg")].map((g,i)=>({g,k:g.querySelector(".kn"),x:+g.dataset.x,y:+g.dataset.y,front:+g.dataset.x>0,o:[.5,0,0,.55][i]}));
+  let x=0,y=0,dir=1,s=1,W=0,on=false,mv=null,ph=0,last=0,raf=0,rear=0,gait=0,sayT=0,bw=0,bye=0,flag=1,seed=0;
   const n=v=>v.toFixed(1);
   function tick(t){
     raf=requestAnimationFrame(tick); const dt=Math.min(50,t-last||16); last=t; let run=0;
@@ -1533,6 +1543,7 @@ function makeRider(root,INK){
     const r=Math.sin(Math.min(1,rear)*Math.PI)*20, bob=Math.abs(Math.sin(ph))*9*gait;
     rb.setAttribute("transform",`translate(${n(x)} ${n(y)}) scale(${(s*dir).toFixed(3)} ${s.toFixed(3)})`); hs.setAttribute("transform",`translate(0 ${n(-bob-2)}) rotate(${n(-r+Math.sin(ph*2)*3.2*gait)} -32 -20)`);
     for(const l of legs){ const a=ph*2+l.o*2+(l.front?0:2.2),th=-Math.sin(a)*42*gait-(l.front?r*1.6:-r*.9), kn=Math.max(0,Math.cos(a))*62*gait+(l.front?r*3:0); l.g.setAttribute("transform",`translate(${l.x} ${l.y}) rotate(${n(th)})`); l.k.setAttribute("transform",`translate(0 22) rotate(${n(kn)})`); }
+    if(bw) sayE.setAttribute("transform",`translate(${n(Math.max(bw/2+8,Math.min(W-bw/2-8,x+dir*20*s)))} ${n(Math.max(56,y-228*s))})`);
     const w=Math.sin(ph*3)*5; q(".tl").setAttribute("transform",`rotate(${n(Math.sin(ph*2)*10*gait-(1-gait)*32)} -42 -62)`); q(".sash").setAttribute("transform",`rotate(${n(w*1.5)} -22 -86)`); q(".tas").setAttribute("transform",`rotate(${n(w)} -2 -147)`);
     q(".cl").setAttribute("d",`M20 -208Q0 ${n(-214+w)} -20 ${n(-207-w)}T-62 ${n(-206+w)}L-52 ${n(-187+w)}L-62 ${n(-167+w)}Q-40 ${n(-162-w)} -20 ${n(-168-w)}T20 -168Z`);
     if(run&&(seed+=dt)>70){ seed=0; const c=document.createElementNS("http://www.w3.org/2000/svg","ellipse"); c.setAttribute("cx",n(x-dir*s*38)); c.setAttribute("cy",n(y-2)); c.setAttribute("rx",n(9*s)); c.setAttribute("ry",n(6*s)); c.setAttribute("fill","#E3D0A6"); c.setAttribute("stroke","rgba(120,90,50,.55)"); c.setAttribute("stroke-width","2"); dust.append(c); c.style.transformBox="fill-box"; c.style.transformOrigin="center"; c.animate([{transform:"scale(.5)",opacity:.95},{transform:`translate(${-dir*22}px,-14px) scale(1.7)`,opacity:0}],{duration:460,easing:"ease-out"}).onfinish=()=>c.remove(); }
@@ -1546,7 +1557,8 @@ function makeRider(root,INK){
       if(!on){ on=true; dir=tx<W/2?1:-1; x=dir>0?-110*s:W+110*s; y=ty+18; rear=0; gait=1; el.style.display=""; last=performance.now(); raf=requestAnimationFrame(tick); }
       hold(1); const d=tx-20*s*(Math.abs(tx-x)<5?dir:Math.sign(tx-x)), ms=Math.max(o.min||0,Math.hypot(d-x,ty-y)/(o.v||.85)); go(d,ty,ms,o.stop); return ms; },
     plant(stay,big){ hold(0); if(big) rear=1; clearTimeout(bye); bye=setTimeout(()=>go(dir>0?W+130*s:-130*s,y+10,(dir>0?W+130*s-x:x+130*s)/.95,0,off),stay); },
-    leave(){ clearTimeout(bye); if(on) go(dir>0?W+130*s:-130*s,y,(dir>0?W+130*s-x:x+130*s)/1.5,0,off); },
+    say(t,ms){ const b=sayE, w=[...t].reduce((a,c)=>a+(/[\x00-\x7f]/.test(c)?12:26),0)+34; b.innerHTML=`<path d="M${-w/2+12} -46H${w/2-12}Q${w/2} -46 ${w/2} -34V-14Q${w/2} -2 ${w/2-12} -2H9L0 12L-7 -2H${-w/2+12}Q${-w/2} -2 ${-w/2} -14V-34Q${-w/2} -46 ${-w/2+12} -46Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><text y="-15" font-size="26" fill="#1E1E1E">${t}</text>`; bw=w; b.style.display=""; clearTimeout(sayT); sayT=setTimeout(()=>{ b.style.display="none"; },ms); },
+    sayE, leave(){ clearTimeout(bye); if(on) go(dir>0?W+130*s:-130*s,y,(dir>0?W+130*s-x:x+130*s)/1.5,0,off); },
     pos:()=>({on,x,y}) };
 }
 /* ───────── 명당 지도 (선생님 화면) ─────────
@@ -1555,7 +1567,7 @@ function makeRider(root,INK){
 const MAP = (() => {
   const INK = "#2A2522", cw = 16, f = n => n.toFixed(1), rad = a => a * Math.PI / 180;
   const CC = [["#D5E8EE","#2D728F"],["#F6D9D0","#C84B31"],["#E6E2D6","#2B2B2B"]];
-  let el = null, fgE, bgE, req = null, geoKey = "", session = "", prev = {}, P = [], W, H, tall, lw, lh, base, srcY, cx, reach = null, gw, gh, flip = false, sizeKey = "", drag = null, veinId = null, rider = null, queue = [], rideT = 0, want = {}, crew = [], introT = 0, introSeen = {};
+  let el = null, fgE, bgE, req = null, geoKey = "", session = "", prev = {}, P = [], W, H, tall, lw, lh, base, srcY, cx, reach = null, gw, gh, flip = false, sizeKey = "", drag = null, veinId = null, rider = null, queue = [], rideT = 0, want = {}, crew = [], introT = 0, introSeen = {}, sweep = null;
   let sd = 7; const sr = (a, b) => { sd = (sd * 16807) % 2147483647; return a + (sd / 2147483647) * (b - a); };
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
   const anim = (n, k, ms, o = {}) => { if(!calm() && n.animate) return n.animate(k, { duration:ms, easing:"cubic-bezier(.3,.9,.4,1)", ...o }); };
@@ -1673,16 +1685,20 @@ const MAP = (() => {
   const riderOn = () => fx("rider");
   function halt(){ clearTimeout(rideT); rideT = 0; queue = []; if(rider) rider.off(); }
   // 바로 배치: 기수 여럿이 이리저리 뛰어다니다가 구름이 몰려와 덮음
+  const SAY = ["명당이 어디냐!", "저기다!", "여긴가?", "이랴!", "내가 먼저다!", "여기가 명당일세!", "비켜라, 비켜!", "저쪽이 좋겠소", "산이 좋구나!", "물이 좋구나!", "서둘러라!", "아니, 저긴가?"];
   function startIntro(){
-    const n = Math.max(3, Math.min(tall ? 5 : 7, Math.round(P.length / 3))), T0 = performance.now(), len = 2900, box = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.setAttribute("class", "crew"); fgE.append(box);
+    const lines = shuffle(SAY.slice()); let li = 0;
+    const n = Math.max(3, Math.min(tall ? 5 : 7, Math.round(P.length / 3))), T0 = performance.now(), len = fx("talk") ? 3800 : 2900, box = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.setAttribute("class", "crew"); fgE.append(box);
     crew = [...Array(n)].map((_, i) => { const r = makeRider(box, INK), c = { r, t:0 }; let last = null;
       const next = () => { if(!introT) return; if(performance.now() - T0 > len - 250){ r.leave(); return; }
         const far = P.filter(p => p !== last && (!last || Math.hypot(p.x - last.x, p.y - last.y) > lw * 1.6)), q = (far.length ? far : P)[rand((far.length ? far : P).length)]; last = q;
-        c.t = setTimeout(next, r.to(q.x, q.y + lh*.36, { s:Math.max(.55, lw/140*.86), W, color:GCOL[i % 8][1], v:1.15 + Math.random()*.5, min:240 })); };
+        c.t = setTimeout(next, r.to(q.x, q.y + lh*.36, { s:Math.max(.55, lw/140*.86), W, color:GCOL[i % 8][1], v:1.15 + Math.random()*.5, min:240 }));
+        if(fx("talk") && performance.now() - T0 < len - 900 && performance.now() > (c.quiet || 0) && crew.filter(k => k.quiet > performance.now()).length < 3){ r.say(lines[li++ % lines.length], 1300); c.quiet = performance.now() + 1300 } };
       c.t = setTimeout(next, i * 130); return c; });
-    introT = setTimeout(() => { const old = crew; crew = []; introT = 0; anim(box, [{ opacity:1 }, { opacity:1, offset:.62 }, { opacity:0 }], 1200, { fill:"forwards" }); setTimeout(() => { old.forEach(c => { clearTimeout(c.t); c.r.off(); }); box.remove(); }, 1200); if(document.querySelector("[data-mapslot]") && el.isConnected) paint(true); }, len);
+    const top = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.append(top); crew.forEach(c => top.append(c.r.sayE));   // 말풍선은 맨 위에
+    introT = setTimeout(() => { const old = crew; crew = []; introT = 0; anim(box, [{ opacity:1 }, { opacity:1, offset:.62 }, { opacity:0 }], 1200, { fill:"forwards" }); sweep = () => { sweep = null; old.forEach(c => { clearTimeout(c.t); c.r.off(); }); box.remove(); }; const mine = sweep; setTimeout(() => { if(sweep === mine) mine(); }, 1200); if(document.querySelector("[data-mapslot]") && el.isConnected) paint(true); }, len);
   }
-  function endIntro(){ if(!introT) return; clearTimeout(introT); introT = 0; crew.forEach(c => { clearTimeout(c.t); c.r.off(); }); crew = []; const b = fgE.querySelector(".crew"); if(b) b.remove(); }
+  function endIntro(){ if(sweep) sweep(); if(!introT) return; clearTimeout(introT); introT = 0; crew.forEach(c => { clearTimeout(c.t); c.r.off(); }); crew = []; const b = fgE.querySelector(".crew"); if(b) b.remove(); }
   function rideTo(p, probe){ const fw = p.fw, s = Math.max(.6, lw/140*.98), many = queue.length > 1; if(probe) return Math.round((Math.min(p.x, W - p.x) + 110*s + 40) / .85); return rider.to(p.x - fw/2, p.y + lh*.36, { s, W, color:p.t[1], v:many ? 2.6 : req.calmRide ? .85 : 1.15, min:many ? 180 : 260, stop:!many }); }
   function run(){
     if(rideT || !queue.length) return; const p = P.find(q => q.id === queue[0]); if(!p){ queue.shift(); return run(); }
@@ -2478,6 +2494,15 @@ function render(){
   });
 }
 (async () => {
+  if(window.OPEN_OUT){
+    $app.innerHTML = `${BAND}<div class="phead"><img class="plogo" src="logo.png" alt="명당!"></div><div class="stu"><div class="card center"><h2>인터넷 브라우저로 여는 중이에요</h2>
+      <p class="muted">새 화면이 열리지 않으면 아래 단추를 눌러 주세요.</p>
+      <a class="outbtn" href="${esc(window.OPEN_OUT)}">인터넷 브라우저로 열기</a>
+      <p style="margin:14px 0 0"><a href="#" id="stayHere" class="muted">카카오톡에서 그냥 보기</a></p></div></div>`;
+    document.getElementById("stayHere").addEventListener("click", e => { e.preventDefault(); try{ sessionStorage.setItem("sa_stay", "1"); }catch(x){} location.reload(); });
+    setTimeout(() => { location.href = window.OPEN_OUT; }, 60);
+    return;
+  }
   try{ await DB.init(); }
   catch(e){ $app.innerHTML = `<div class="wrap"><div class="card"><h2>연결하지 못했어요</h2><p class="muted">${esc(e.message || e)}</p></div></div>`; return; }
   if(IS_STUDENT){
