@@ -484,7 +484,7 @@ table.list td,table.list th{border-right:1.5px solid var(--border-subtle)}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "3.3.0";
+const VERSION = "3.4.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<img src="icon-192.png" alt="" style="width:100%;height:auto;display:block">';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -523,7 +523,7 @@ const LS = {
     try{ localStorage.removeItem("sa_"+k); }catch(e){}
   }
 };
-const PREF_KEYS = ["preset","n","layout","max","customLayout","freeLayout","customEdit","history","sound","video","code","method","bidTime","showBidCount","maxBid","look","openStones"];
+const PREF_KEYS = ["preset","n","layout","max","customLayout","freeLayout","customEdit","history","sound","video","code","method","bidTime","showBidCount","maxBid","look","openStones","rider"];
 async function loadCloudPrefs(uid){
   const v = await DB.get("users/" + uid + "/prefs");
   CLOUD.uid = uid; CLOUD.cache = {};
@@ -803,14 +803,14 @@ const T = {
   code: LS.get("code", null),
   room: null, roomLoaded:false, off:null,
   autoClose: true, showStones: false, showQR: false, showSettings: false, showRules: false, video: LS.get("video", DEFAULT_VIDEO), needLogin: false, loginBusy: false,
-  look: LS.get("look", "map"), openStones: LS.get("openStones", false), customEdit: LS.get("customEdit", true), bidTime: LS.get("bidTime", 0), showBidCount: LS.get("showBidCount", false), tab:"seat", method: LS.get("method", "auction"), roster: LS.get("roster", []), cond: Object.assign(condDefault(), LS.get("cond", {})), editMode:"toggle", gsel:new Set(), draft:null, revealN:null, draftDetail:false, pasteOpen:false, view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
+  look: LS.get("look", "map"), openStones: LS.get("openStones", false), rider: LS.get("rider", true), customEdit: LS.get("customEdit", true), bidTime: LS.get("bidTime", 0), showBidCount: LS.get("showBidCount", false), tab:"seat", method: LS.get("method", "auction"), roster: LS.get("roster", []), cond: Object.assign(condDefault(), LS.get("cond", {})), editMode:"toggle", gsel:new Set(), draft:null, revealN:null, draftDetail:false, pasteOpen:false, view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
 };
 if(T.roster.length) T.n = T.roster.length;
 if(!T.layout) T.layout = genLayout(T.preset, T.n);
 function loadTeacherPrefs(){
   T.preset = LS.get("preset", "pair3"); T.n = LS.get("n", 24); T.layout = LS.get("layout", null);
   T.maxStones = LS.get("max", 7); T.maxBid = LS.get("maxBid", 5); T.code = LS.get("code", null); T.customEdit = LS.get("customEdit", true);
-  T.sound = LS.get("sound", true); T.video = LS.get("video", DEFAULT_VIDEO); T.bidTime = LS.get("bidTime", 0); T.showBidCount = LS.get("showBidCount", false); T.look = LS.get("look", "map"); T.openStones = LS.get("openStones", false);
+  T.sound = LS.get("sound", true); T.video = LS.get("video", DEFAULT_VIDEO); T.bidTime = LS.get("bidTime", 0); T.showBidCount = LS.get("showBidCount", false); T.look = LS.get("look", "map"); T.openStones = LS.get("openStones", false); T.rider = LS.get("rider", true);
   T.method = LS.get("method", "auction"); T.roster = LS.get("roster", []); T.cond = Object.assign(condDefault(), LS.get("cond", {}));
   if(T.roster.length) T.n = T.roster.length;
   if(!T.layout || !T.layout.cells) T.layout = genLayout(T.preset, T.n);
@@ -907,7 +907,7 @@ async function closeSeat(){
     up["current/open"] = false;
     up[sp+"st"] = wu ? "sold" : "failed";
     if(wu){ up[sp+"w"] = wu; up[sp+"wn"] = students[wu].name; up[sp+"a"] = win; up["wins/"+wu+"/"+cur.seat] = true; }
-    up.reveal = { key:cur.key, seat:cur.seat, n:seats[cur.seat].n, counts, win, wn: wu ? students[wu].name : "", wu: wu || "", bidders, pass };
+    up.reveal = { key:cur.key, seat:cur.seat, n:seats[cur.seat].n, counts, win, wn: wu ? students[wu].name : "", wu: wu || "", bidders, pass, ride: wu && mapOn() ? MAP.rideMs(cur.seat) : 0 };
     await roomUpdate(up);
   } finally { T.closing = false; }
 }
@@ -1448,7 +1448,7 @@ function tDraft(){
   const ok = !items.length;
   const hidden = D.seats.filter(s => s.name && !D.shown.has(s.id)).length;
   if(!D.mk) D.mk = "d" + Date.now() + Math.random();
-  const board = mapOn() ? MAP.html({ session:D.mk, cols:D.cols, flip:T.view === "teacher", sign:hidden ? ["구름 속의 명당", "누구 자리일까요"] : ["명당 지도 완성", "칠판 (앞)"],
+  const board = mapOn() ? MAP.html({ session:D.mk, progress:1 - hidden / Math.max(1, D.seats.filter(s => s.name).length), cols:D.cols, flip:T.view === "teacher", sign:hidden ? ["구름 속의 명당", "누구 자리일까요"] : ["명당 지도 완성", "칠판 (앞)"],
     seats:D.seats.map(s => { const hide = s.name && !D.shown.has(s.id); return { id:s.id, n:s.n, r:s.r, c:s.c, x:s.x, y:s.y, rot:s.rot, grp:s.grp, m:hide ? { cloud:1, act:"dreveal" } : { name:s.name || "", act:"dswap", drag:"draft", sel:T.swapSel === s.id ? 1 : 0 } }; }) })
   : boardHTML({ rows:D.rows, cols:D.cols, flip:T.view === "teacher", seats:D.seats, cell:s => {
     if(s.name && !D.shown.has(s.id)) return `<div class="seat q click" data-act="dreveal" data-v="${s.id}"><div class="no">${s.n}번</div><div class="nm">?</div></div>`;
@@ -1496,13 +1496,57 @@ function swapIn(list, aId, bId, keys){
   return [a, b];
 }
 
+/* ---------- 말 탄 기수: 벙거지(전립)에 철릭 차림으로 깃발을 들고 달려와 땅에 꽂음 ---------- */
+function makeRider(root,INK){
+  const leg=(x,y,far)=>{ const c=far?"#6E3A22":"#8F4E2E"; return `<g class="lg" data-x="${x}" data-y="${y}"><path d="M0 0V22" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><g class="kn"><path d="M0 0V19" stroke="${INK}" stroke-width="10.5" stroke-linecap="round"/><path d="M0 0V18" stroke="${c}" stroke-width="5.5" stroke-linecap="round"/><path d="M-4.5 18H5L8 26H-5Z" fill="#2B2522" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/></g><path d="M0 0V22" stroke="${c}" stroke-width="10" stroke-linecap="round"/></g>`; };
+  root.insertAdjacentHTML("beforeend",`<g class="rider" style="pointer-events:none;display:none"><g class="dust"></g><g class="rb"><ellipse class="sh" cx="0" cy="2" rx="52" ry="7" fill="rgba(60,40,20,.22)"/><g class="hs">
+    ${leg(27,-46,1)}${leg(-28,-48,1)}
+    <path class="tl" d="M-42 -66C-58 -74 -70 -62 -84 -66C-78 -54 -66 -48 -52 -50C-46 -52 -42 -56 -41 -60Z" fill="#2B2522" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M-44 -58C-46 -72 -32 -78 -14 -74C0 -71 12 -73 20 -79C28 -92 36 -106 47 -113L50 -122L56 -111C64 -107 72 -97 79 -89C82 -84 77 -78 70 -80C63 -81 58 -84 53 -87C52 -74 47 -62 38 -53C31 -42 16 -40 2 -41C-14 -41 -26 -37 -36 -41C-46 -45 -46 -53 -44 -58Z" fill="#A65E37" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M48 -117C36 -112 26 -98 17 -80C22 -80 27 -82 30 -88C34 -88 36 -92 37 -97C41 -98 43 -102 44 -106C48 -107 50 -111 48 -117Z" fill="#2B2522" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="61" cy="-101" r="2.6" fill="${INK}"/><path d="M57 -109L55 -86M66 -103L62 -83M56 -95L68 -89M59 -88L20 -82" stroke="#C84B31" stroke-width="2.6" fill="none"/>
+    ${leg(34,-47)}${leg(-34,-49)}
+    <path d="M-24 -77L12 -75L10 -50Q-6 -46 -22 -50Z" fill="#F5B82E" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M-21 -56Q-6 -51 10 -56" stroke="#C84B31" stroke-width="4" fill="none"/>
+    <g class="mn"><path d="M-4 -80C6 -74 10 -64 8 -52" stroke="${INK}" stroke-width="15" stroke-linecap="round" fill="none"/><path d="M-4 -80C6 -74 10 -64 8 -54" stroke="#FBF8F2" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M2 -55L14 -56L20 -46Q12 -42 3 -44Z" fill="#2B2522" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M-17 -112C-24 -98 -28 -86 -32 -72Q-14 -66 8 -73C8 -88 6 -102 2 -113Z" fill="#2D728F" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M-25 -90Q-8 -84 7 -90" stroke="${INK}" stroke-width="9.5" fill="none"/><path d="M-24.500 -90Q-8 -84 6.500 -90" stroke="#C84B31" stroke-width="6" fill="none"/><path class="sash" d="M-22 -88C-34 -90 -40 -80 -52 -84L-48 -76C-38 -74 -32 -82 -23 -83Z" fill="#C84B31" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M-9 -113L-2 -100L3 -112" fill="none" stroke="#fff" stroke-width="4"/>
+      <circle cx="-3" cy="-125" r="13" fill="#F3D3B0" stroke="${INK}" stroke-width="2.8"/><circle cx="4" cy="-125" r="1.8" fill="${INK}"/><path d="M3 -118Q6 -117 8 -119.500" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="-7" cy="-122" r="2.6" fill="#EDBE95"/>
+      <path d="M-17 -134C-16 -152 12 -152 13 -134Z" fill="#2B2522" stroke="${INK}" stroke-width="2.6"/><ellipse cx="-2" cy="-134" rx="24" ry="5.500" fill="#2B2522" stroke="${INK}" stroke-width="2.6"/><path d="M-16 -138Q-2 -133 12 -138" stroke="#F5B82E" stroke-width="2.6" fill="none"/><path class="tas" d="M-2 -149C-10 -158 -20 -154 -28 -147C-20 -146 -12 -143 -2 -146Z" fill="#C84B31" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+      <g class="pf"><path d="M20 -62V-214" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M20 -62V-214" stroke="#E0A02A" stroke-width="3.200" stroke-linecap="round"/><path class="cl" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path class="cb" d="M18 -208V-168" stroke-width="8"/><circle cx="20" cy="-217" r="5" fill="#F5B82E" stroke="${INK}" stroke-width="2.4"/></g>
+      <path d="M-8 -106C0 -98 8 -98 18 -102" stroke="${INK}" stroke-width="14" stroke-linecap="round" fill="none"/><path d="M-8 -106C0 -98 8 -98 16 -102" stroke="#3C87A6" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="20" cy="-103" r="5.500" fill="#F3D3B0" stroke="${INK}" stroke-width="2.4"/></g>
+    </g></g></g>`);
+  const el=root.lastElementChild,q=c=>el.querySelector(c),rb=q(".rb"),hs=q(".hs"),dust=q(".dust"),legs=[...el.querySelectorAll(".lg")].map((g,i)=>({g,k:g.querySelector(".kn"),x:+g.dataset.x,y:+g.dataset.y,front:+g.dataset.x>0,o:[.5,0,0,.55][i]}));
+  let x=0,y=0,dir=1,s=1,W=0,on=false,mv=null,ph=0,last=0,raf=0,rear=0,gait=0,bye=0,flag=1,seed=0;
+  const n=v=>v.toFixed(1);
+  function tick(t){
+    raf=requestAnimationFrame(tick); const dt=Math.min(50,t-last||16); last=t; let run=0;
+    if(mv){ const k=Math.min(1,(t-mv.t0)/mv.ms),e=mv.soft?1-Math.pow(1-k,1.7):k; x=mv.x0+(mv.x1-mv.x0)*e; y=mv.y0+(mv.y1-mv.y0)*e; run=1; if(k>=1){ const f=mv.end; mv=null; if(f) f(); } }
+    gait+=((run?1:0)-gait)*Math.min(1,dt/90); ph+=dt*.0165*(run?1:.4); rear=Math.max(0,rear-dt/520);
+    const r=Math.sin(Math.min(1,rear)*Math.PI)*20, bob=Math.abs(Math.sin(ph))*9*gait;
+    rb.setAttribute("transform",`translate(${n(x)} ${n(y)}) scale(${(s*dir).toFixed(3)} ${s.toFixed(3)})`); hs.setAttribute("transform",`translate(0 ${n(-bob-2)}) rotate(${n(-r+Math.sin(ph*2)*3.2*gait)} -32 -20)`);
+    for(const l of legs){ const a=ph*2+l.o*2+(l.front?0:2.2),th=-Math.sin(a)*42*gait-(l.front?r*1.6:-r*.9), kn=Math.max(0,Math.cos(a))*62*gait+(l.front?r*3:0); l.g.setAttribute("transform",`translate(${l.x} ${l.y}) rotate(${n(th)})`); l.k.setAttribute("transform",`translate(0 22) rotate(${n(kn)})`); }
+    const w=Math.sin(ph*3)*5; q(".tl").setAttribute("transform",`rotate(${n(Math.sin(ph*2)*10*gait-(1-gait)*32)} -42 -62)`); q(".sash").setAttribute("transform",`rotate(${n(w*1.5)} -22 -86)`); q(".tas").setAttribute("transform",`rotate(${n(w)} -2 -147)`);
+    q(".cl").setAttribute("d",`M20 -208Q0 ${n(-214+w)} -20 ${n(-207-w)}T-62 ${n(-206+w)}L-52 ${n(-187+w)}L-62 ${n(-167+w)}Q-40 ${n(-162-w)} -20 ${n(-168-w)}T20 -168Z`);
+    if(run&&(seed+=dt)>70){ seed=0; const c=document.createElementNS("http://www.w3.org/2000/svg","ellipse"); c.setAttribute("cx",n(x-dir*s*38)); c.setAttribute("cy",n(y-2)); c.setAttribute("rx",n(9*s)); c.setAttribute("ry",n(6*s)); c.setAttribute("fill","#E3D0A6"); c.setAttribute("stroke","rgba(120,90,50,.55)"); c.setAttribute("stroke-width","2"); dust.append(c); c.style.transformBox="fill-box"; c.style.transformOrigin="center"; c.animate([{transform:"scale(.5)",opacity:.95},{transform:`translate(${-dir*22}px,-14px) scale(1.7)`,opacity:0}],{duration:460,easing:"ease-out"}).onfinish=()=>c.remove(); }
+  }
+  const hold=c=>{ flag=c; q(".pf").style.opacity=c?1:0; };
+  const go=(x1,y1,ms,soft,end)=>{ if(Math.abs(x1-x)>4) dir=x1>x?1:-1; mv={x0:x,y0:y,x1,y1,ms,soft,t0:performance.now(),end}; };
+  const off=()=>{ on=false; mv=null; cancelAnimationFrame(raf); raf=0; clearTimeout(bye); el.style.display="none"; dust.innerHTML=""; };
+  return { off,
+    // 자리까지 달려감. 걸리는 시간(ms)을 돌려줌. 이미 달리는 중이면 있던 곳에서 이어 달림
+    to(tx,ty,o){ clearTimeout(bye); s=o.s; W=o.W; q(".cb").setAttribute("stroke",o.color);
+      if(!on){ on=true; dir=tx<W/2?1:-1; x=dir>0?-110*s:W+110*s; y=ty+18; rear=0; gait=1; el.style.display=""; last=performance.now(); raf=requestAnimationFrame(tick); }
+      hold(1); const d=tx-20*s*(Math.abs(tx-x)<5?dir:Math.sign(tx-x)), ms=Math.max(o.min||0,Math.hypot(d-x,ty-y)/(o.v||.85)); go(d,ty,ms,o.stop); return ms; },
+    plant(stay,big){ hold(0); if(big) rear=1; clearTimeout(bye); bye=setTimeout(()=>go(dir>0?W+130*s:-130*s,y+10,(dir>0?W+130*s-x:x+130*s)/.95,0,off),stay); },
+    pos:()=>({on,x,y}) };
+}
 /* ───────── 명당 지도 (선생님 화면) ─────────
    자리마다 위치·각도만 받아 옛 그림 지도로 그림. 화면을 다시 그려도 지도는 그대로 두고 바뀐 자리만 움직임.
    가려진 자리의 이름은 넘겨받지 않으므로 화면 코드에도 남지 않음 */
 const MAP = (() => {
   const INK = "#2A2522", cw = 16, f = n => n.toFixed(1), rad = a => a * Math.PI / 180;
   const CC = [["#D5E8EE","#2D728F"],["#F6D9D0","#C84B31"],["#E6E2D6","#2B2B2B"]];
-  let el = null, fgE, bgE, req = null, geoKey = "", session = "", prev = {}, P = [], W, H, tall, lw, lh, base, srcY, cx, reach = null, gw, gh, flip = false, sizeKey = "", drag = null, veinId = null;
+  let el = null, fgE, bgE, req = null, geoKey = "", session = "", prev = {}, P = [], W, H, tall, lw, lh, base, srcY, cx, reach = null, gw, gh, flip = false, sizeKey = "", drag = null, veinId = null, rider = null, queue = [], rideT = 0, want = {};
   let sd = 7; const sr = (a, b) => { sd = (sd * 16807) % 2147483647; return a + (sd / 2147483647) * (b - a); };
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
   const anim = (n, k, ms, o = {}) => { if(!calm() && n.animate) return n.animate(k, { duration:ms, easing:"cubic-bezier(.3,.9,.4,1)", ...o }); };
@@ -1572,10 +1616,9 @@ const MAP = (() => {
     let b = `<defs><linearGradient id="mm-mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2D728F"/><stop offset=".5" stop-color="#5E9A83"/><stop offset="1" stop-color="#D9C48A"/></linearGradient><linearGradient id="mm-mb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F86A3"/><stop offset="1" stop-color="#BFD6CF"/></linearGradient><linearGradient id="mm-mw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCD3BF"/></linearGradient>
       <pattern id="mm-wv" width="56" height="28" patternUnits="userSpaceOnUse"><rect width="56" height="28" fill="#BBD5DF"/>${[[28,28],[0,14],[56,14],[28,0]].map(([x,y]) => [26,17,8].map(r => `<circle cx="${x}" cy="${y+14}" r="${r}" fill="#BBD5DF" stroke="#2D728F" stroke-width="1.8"/>`).join("")).reverse().join("")}</pattern></defs><rect width="${f(W)}" height="${f(H)}" fill="#F3E8CF"/>`;
     for(let i=0;i<70;i++){ const x = sr(0,W), y = sr(0,H); b += `<path d="M${f(x)} ${f(y)}q${f(sr(-9,9))} ${f(sr(-5,5))} ${f(sr(-18,18))} ${f(sr(-8,8))}" stroke="rgba(140,105,60,.24)" stroke-width="1.6" fill="none"/>`; }
-    const sun = W*(tall ? .36 : .36);
-    b += `<circle cx="${f(cx-sun)}" cy="${tall?56:66}" r="${tall?30:38}" fill="#fff" stroke="${INK}" stroke-width="3"/><g class="sun"><circle cx="${f(cx+sun)}" cy="${tall?56:66}" r="${tall?32:40}" fill="#C84B31" stroke="${INK}" stroke-width="3"/></g>`;
+    b += `<g class="moon" opacity="0"><circle r="${tall?28:36}" fill="#fff" stroke="${INK}" stroke-width="3"/></g><g class="sun"><circle r="${tall?30:40}" fill="#C84B31" stroke="${INK}" stroke-width="3"/></g>`;
     if(!tall) for(let i=0;i<5;i++){ const y = base+60+i*(water-base)/5.1, o = wide ? 40 : 0, w = (wide ? 118 : 84)*k; b += peak(o+((i*37)%30)-10, y+70, w, 150, "mb") + peak(W-o-((i*41)%30)+10, y+70, w, 150, "mw"); }
-    b += peak(cx-470*k, base+10, 170*k, 150) + peak(cx+470*k, base+10, 170*k, 150) + peak(cx-250*k, base+14, 190*k, 190) + peak(cx+250*k, base+14, 190*k, 190) + peak(cx, base+18, 230*k, tall?200:220);
+    b += peak(cx-470*k, base+10, 170*k, 112) + peak(cx+470*k, base+10, 170*k, 112) + peak(cx-250*k, base+14, 190*k, 136) + peak(cx+250*k, base+14, 190*k, 136) + peak(cx, base+18, 230*k, 158);
     for(const [x, h] of streams){ const d = `C${f(x-26)} ${base+90} ${f(x+22)} ${base+170} ${f(x-4)} ${f((base+water)/2)}S${f(x+20)} ${water-90} ${f(x)} `; b += `<path d="M${f(x-3)} ${base+12}${d}${water+20}" stroke="${INK}" stroke-width="${f(h*2+6)}" fill="none"/><path d="M${f(x-3)} ${base+10}${d}${water+26}" stroke="#BBD5DF" stroke-width="${f(h*2)}" fill="none"/><path d="M${f(x-3)} ${base+20}${d}${water+20}" stroke="#2D728F" stroke-width="2.4" fill="none" stroke-dasharray="34 26" stroke-linecap="round" opacity=".7"/>`; }
     let wl = `M-10 ${water+14}`; for(let x=-10; x<W+60; x+=60) wl += `q30 ${(x/60|0)%2 ? -15 : 15} 60 0`; b += `<path d="${wl}V${f(H+10)}H-10Z" fill="url(#mm-wv)" stroke="${INK}" stroke-width="3"/>`;
     if(tall) b += pine(34, H-40, .55) + pine(W-34, H-40, .55, -1); else b += pine(px, water+44, wide ? 1.05 : .8) + pine(W-px, water+44, wide ? 1.05 : .8, -1);
@@ -1596,7 +1639,7 @@ const MAP = (() => {
         <g class="st" transform="translate(${f(-lw*.06)} ${f(lh/2*(1-tn)+lw*.3*tn-lw*.09)}) scale(${k})"></g>
         <g class="cloud" opacity="0"><g transform="scale(${k} ${(lw/140*(1+.12*tn)).toFixed(3)})">${cloudArt}</g><text y="${f(lw*.045)}" font-size="${f(lw*.17)}" fill="#2D728F">${p.n}번</text></g></g>`; }).join("");
     P.forEach((p, i) => { p.g = fgE.querySelectorAll(".mseat")[i]; p.q = {}; for(const c of ["top","tint","ring","no","msg","flag","nm","st","cloud"]) p.q[c] = p.g.querySelector("." + c); });
-    prev = {}; return true;
+    halt(); rider = makeRider(fgE, INK); prev = {}; return true;
   }
   const stoneArt = n => { const m = Math.min(n, 7), k = m > 5 ? 17 : 21; return [...Array(m)].map((_, j) => `<ellipse cx="${(j-(m-1)/2)*k}" cy="0" rx="9.5" ry="7" fill="${j%2 ? "#fff" : "#2B2B2B"}" stroke="${INK}" stroke-width="2.2"/>`).join("") + (n > 7 ? `<text x="${m*k/2+14}" y="7" font-size="20" fill="${INK}">${n}</text>` : ""); };
   function vein(id, ms){
@@ -1610,13 +1653,37 @@ const MAP = (() => {
     let d = `M${f(L[0][0])} ${f(L[0][1])}`; for(let k=1;k<L.length-1;k++){ const [x, y] = L[k], n = L[k+1], end = k === L.length-2; d += `Q${f(x)} ${f(y)} ${f(end ? n[0] : (x+n[0])/2)} ${f(end ? n[1] : (y+n[1])/2)}`; } if(L.length === 2) d += `L${f(L[1][0])} ${f(L[1][1])}`;
     for(const e of [v0, v1]){ e.setAttribute("d", d); e.setAttribute("opacity", 1); if(ms){ const n = e.getTotalLength(); anim(e, [{ strokeDasharray:`${n} ${n}`, strokeDashoffset:n }, { strokeDasharray:`${n} ${n}`, strokeDashoffset:0 }], ms, { easing:"ease-in-out" }); } }
   }
+  // 해: 동쪽(왼쪽 청룡)에서 떠서 자리가 정해질수록 서쪽(오른쪽 백호)으로 감. 다 정해지면 해가 지고 달이 뜸
+  function sky(t, live){
+    const at = (e, x, y, o) => { e.style.transition = live ? "transform 1.1s ease-in-out,opacity .8s" : "none"; e.style.transform = `translate(${f(x)}px,${f(y)}px)`; e.style.opacity = o; }, X = k => W/2 + (k*2-1)*W*.4, end = t >= 1;
+    at(bgE.querySelector(".sun"), end ? W*.95 : X(t), end ? 330 : (tall ? 44 : 50) + (1 - Math.sin(Math.PI*t)) * (tall ? 120 : 140), end ? 0 : 1);
+    at(bgE.querySelector(".moon"), X(.12), end ? 72 : 230, end ? 1 : 0);
+  }
+  // 말 탄 기수: 새로 정해진 자리를 차례로 달려가 깃발을 꽂음
+  const riderOn = () => T.rider && !calm();
+  function halt(){ clearTimeout(rideT); rideT = 0; queue = []; if(rider) rider.off(); }
+  function rideTo(p, probe){ const fw = p.fw, s = Math.max(.6, lw/140*.98), many = queue.length > 1; if(probe) return Math.round((Math.min(p.x, W - p.x) + 110*s + 40) / .85); return rider.to(p.x - fw/2, p.y + lh*.36, { s, W, color:p.t[1], v:many ? 2.6 : req.calmRide ? .85 : 1.15, min:many ? 180 : 260, stop:!many }); }
+  function run(){
+    if(rideT || !queue.length) return; const p = P.find(q => q.id === queue[0]); if(!p){ queue.shift(); return run(); }
+    rideT = setTimeout(() => { rideT = 0; queue.shift(); if(want[p.id]) apply(p, want[p.id], true); rider.plant(queue.length ? 160 : 430, !queue.length); if(!queue.length && veinId) { veinId = null; vein(null, 0); } render(); run(); }, rideTo(p));
+  }
   // 바뀐 자리만 고쳐 그림. live: 바뀌는 순간을 움직임으로 보여 줌
   function paint(live){
-    const S = {}; req.seats.forEach(s => S[s.id] = s);
-    let done = 0; const fresh = !live && Object.keys(prev).length === 0;
-    P.forEach((p, i) => {
-      const s = S[p.id]; if(!s) return; const v = s.m || {}, old = prev[p.id] || {}, q = p.q;
-      if(v.name && !v.spin) done++;
+    want = {}; req.seats.forEach(s => want[s.id] = s.m || {});
+    if(!live) halt();
+    const news = live && riderOn() ? P.filter(p => { const v = want[p.id] || {}, o = prev[p.id]; return v.name && !v.spin && o && !o.name && !queue.includes(p.id); }) : [];
+    queue = queue.filter((id, k) => (k === 0 && rideT) || (want[id] || {}).name);
+    if(news.length > 2) halt(); else news.forEach(p => queue.push(p.id));   // 한꺼번에 여러 자리면 기수 없이 바로 꽂음
+    P.forEach(p => { if(want[p.id] && !queue.includes(p.id)) apply(p, want[p.id], live); });
+    run();
+    const op = req.seats.find(s => s.m && s.m.open), oid = op ? op.id : queue.includes(veinId) ? veinId : null;
+    if(oid !== veinId || !live){ const grow = live && oid && oid !== veinId; veinId = oid; vein(oid, grow ? 1100 : 0); }
+    const [a, b] = req.sign, s1 = fgE.querySelector(".s1"); s1.textContent = a; fgE.querySelector(".s2").textContent = b || "";
+    s1.setAttribute("font-size", f(Math.min(b ? 35 : 42, (tall ? 335 : 420) / Math.max(1, [...a].length) * 1.15))); s1.setAttribute("y", b ? -8 : 9);
+    sky(Math.max(0, Math.min(1, req.progress || 0)), live);
+  }
+  function apply(p, v, live){
+      const i = P.indexOf(p), old = prev[p.id] || {}, q = p.q;
       const key = JSON.stringify(v); if(old.key === key) return;
       const flag = !!v.name;
       q.flag.setAttribute("opacity", flag ? 1 : 0); q.no.setAttribute("opacity", flag ? 0 : 1); q.tint.setAttribute("opacity", flag && !v.spin ? 1 : 0);
@@ -1629,7 +1696,7 @@ const MAP = (() => {
       if(v.drag) p.g.setAttribute("data-mdrag", v.drag); else p.g.removeAttribute("data-mdrag");
       if(live){
         if(flag && (!old.name || old.spin) && !v.spin){
-          anim(q.flag, [{ transform:"translateY(-150px)", opacity:0 }, { transform:"translateY(8px)", opacity:1, offset:.55 }, { transform:"translateY(-5px)", offset:.75 }, { transform:"none" }], 560);
+          anim(q.flag, [{ transform:"translateY(-90px)", opacity:.5 }, { transform:"translateY(8px)", opacity:1, offset:.55 }, { transform:"translateY(-5px)", offset:.75 }, { transform:"none" }], 560);
           anim(q.tint, [{ opacity:0 }, { opacity:1 }], 700, { delay:200, fill:"backwards" });
         } else if(flag && !v.spin && old.name !== v.name) anim(q.flag, [{ transform:"translateY(-26px)" }, { transform:"translateY(4px)", offset:.6 }, { transform:"none" }], 380);
         if(old.cloud && !v.cloud){ const d = i%2 ? 1 : -1; anim(q.cloud, [{ transform:"none", opacity:1 }, { transform:`translate(${d*120}px,-26px)`, opacity:0 }], 620); }
@@ -1637,12 +1704,6 @@ const MAP = (() => {
       }
       if(v.cloud && !old.cloud && (live || req.enter)){ const d = p.x < W/2 ? -1 : 1; anim(q.cloud, [{ transform:`translateX(${d*500}px)`, opacity:0 }, { transform:"none", opacity:1 }], 700, { delay:Math.min(p.x, W-p.x)/W*600, fill:"backwards" }); }
       prev[p.id] = { ...v, key };
-    });
-    const op = req.seats.find(s => s.m && s.m.open), oid = op ? op.id : null;
-    if(oid !== veinId || !live){ const grow = live && oid && oid !== veinId; veinId = oid; vein(oid, grow ? 1100 : 0); }
-    const [a, b] = req.sign, s1 = fgE.querySelector(".s1"); s1.textContent = a; fgE.querySelector(".s2").textContent = b || "";
-    s1.setAttribute("font-size", f(Math.min(b ? 35 : 42, (tall ? 335 : 420) / Math.max(1, [...a].length) * 1.15))); s1.setAttribute("y", b ? -8 : 9);
-    const sun = bgE.querySelector(".sun"); sun.style.transition = live ? "transform .8s" : "none"; sun.style.transform = `translateY(${f((1 - done / Math.max(1, P.length)) * (tall ? 60 : 84))}px)`;
   }
   function sync(fromSize){
     const slot = document.querySelector("[data-mapslot]"); if(!slot || !req) return;
@@ -1669,7 +1730,10 @@ const MAP = (() => {
       if(D.kind === "draft"){ if(!T.draft || T.revealTimer || (prev[to.dataset.v] || {}).cloud) return; swapIn(T.draft.seats, D.id, to.dataset.v, ["sid","no","name","sex"]); render(); } else swapResult(D.id, to.dataset.v); };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
   }
-  return { html(o){ req = o; return '<div class="mapslot noprint" data-mapslot></div>'; }, sync, seats:() => P, state:() => prev };
+  return { html(o){ req = o; return '<div class="mapslot noprint" data-mapslot></div>'; }, sync, seats:() => P, state:() => prev,
+    // 기수가 아직 깃발을 꽂지 않은 자리인지 (결과를 미리 보이지 않으려고)
+    waiting:id => !!(riderOn() && session === (req && req.session) && document.querySelector("[data-mapslot]") && prev[id] && !prev[id].name),
+    rideMs:id => { const p = P.find(q => q.id === id); return riderOn() && document.querySelector("[data-mapslot]") && p ? rideTo(p, true) : 0; } };
 })();
 const mapOn = () => T.look === "map";
 function lookSeg(){ return `<div class="seg lookseg noprint"><button class="${mapOn() ? "on" : ""}" data-act="look" data-v="map">명당 지도</button><button class="${mapOn() ? "" : "on"}" data-act="look" data-v="grid">자리판</button></div>`; }
@@ -1749,6 +1813,8 @@ function settingsHTML(){
     </div>
     <div class="card"><h2>입찰 시간</h2><div class="row">${bidTimeSelect()}<span class="muted">자리가 열린 뒤 이 시간이 지나면 자동으로 마감돼요. 안 낸 아이는 쉬기(0개)로 처리돼요.</span></div>
       <label class="row" style="margin-top:10px"><input type="checkbox" data-act="showBidCount" ${T.showBidCount ? "checked" : ""}> 경매 중에 낸 사람 수와 이름 보이기 <span class="muted">(끄면 마감할 때까지 아무도 몰라요)</span></label></div>
+    <div class="card"><h2>명당 지도</h2><label class="row"><input type="checkbox" data-act="rider" ${T.rider ? "checked" : ""}> 말 탄 기수가 깃발 꽂아 주기</label>
+      <p class="muted" style="margin-bottom:0">끄면 기수 없이 깃발이 바로 꽂혀서 진행이 조금 빨라져요.</p></div>
     <div class="card"><h2>남은 바둑돌 공개</h2><label class="row"><input type="checkbox" data-act="openStones" ${T.openStones ? "checked" : ""}> 아이들에게 서로의 남은 바둑돌 보여 주기</label>
       <p class="muted" style="margin-bottom:0">켜면 경매하는 동안 큰 화면과 아이들 화면에 친구마다 남은 돌이 몇 개인지 나와요. 누가 얼마나 걸 수 있을지 헤아려 보는 작전이 생겨요. 아이들 화면에는 이름 없이 번호로만 보이고, 이번에 몇 개를 냈는지는 마감할 때까지 보이지 않아요.</p></div>
     <div class="card"><h2>소리</h2><label class="row"><input type="checkbox" data-act="sound" ${T.sound ? "checked" : ""}> 룰렛이 돌 때 소리 내기</label></div>
@@ -1783,7 +1849,7 @@ const HELP = [
     <li><b>자리 정하기</b>를 누르면 모든 자리가 물음표로 가려져요.</li>
     <li>물음표 자리를 눌러 하나씩 공개하거나, '차례로 공개하기'·'한 번에 공개'를 써요.</li>
     <li>이름을 끌어서 옮기거나 두 자리를 차례로 눌러 바꾼 뒤 <b>이대로 확정</b>.</li>
-    <li>자리 위의 <b>명당 지도 / 자리판</b> 단추로 화면 모양을 바꿀 수 있어요. 지도에서는 물음표 대신 구름을 눌러요. 출력은 언제나 자리판으로 나와요.</li>
+    <li>자리 위의 <b>명당 지도 / 자리판</b> 단추로 화면 모양을 바꿀 수 있어요. 지도에서는 물음표 대신 구름을 눌러요. 자리가 정해질수록 해가 동쪽에서 서쪽으로 가고, 말 탄 기수는 <b>설정 → 기본</b>에서 끌 수 있어요. 출력은 언제나 자리판으로 나와요.</li>
   </ol><p class="muted">'선생님 확인'에 숫자가 있으면 지키지 못한 조건이 있다는 뜻이에요. '보기'로 내용을 확인하세요.</p>`],
   ["layout","자리판 꾸미기", `<ol>
     <li>'이 배치를 고쳐서 쓰기' 또는 '직접 배치'를 눌러요.</li>
@@ -1890,14 +1956,15 @@ async function giveStones(list, d){
 }
 function roomMap(sign, clickable){
   const { meta, seats, cur } = rs();
-  return MAP.html({ session:"a" + T.code, cols:meta.cols, sign, seats:seatsFromRoom(seats).map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, x:s.x, y:s.y, rot:s.rot, grp:s.grp,
+  return MAP.html({ session:"a" + T.code, calmRide:true, progress:.75 * (meta.status === "auction" ? Object.values(seats).filter(s => s.st === "sold" || s.st === "failed").length / Math.max(1, Object.keys(seats).length) : 1), cols:meta.cols, sign, seats:seatsFromRoom(seats).map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, x:s.x, y:s.y, rot:s.rot, grp:s.grp,
     m:s.st === "open" ? { open:1, msg:"명당!" } : s.st === "sold" ? { name:dn(s.wn), stones:s.a } : s.st === "failed" ? { fail:1, msg:"유찰" } : { act:clickable && !cur.open ? "open" : "" } })) });
 }
 function tAuction(){
   const { meta, seats, cur, students, bids, reveal } = rs();
   const list = seatsFromRoom(seats);
   const op = cur.open && seats[cur.seat], sec0 = op && cur.dur > 0 ? cdLeft(cur, T.cdKey === cur.key ? T.cdStart : (cur.at || Date.now())) : 0;
-  const board = mapOn() ? roomMap(op ? [`${op.n}번 자리`, sec0 ? `몰래 고르는 중 · ${sec0}초` : "몰래 고르는 중"] : reveal ? (reveal.win ? [`${reveal.n}번 자리 → ${dn(reveal.wn)}`, `${reveal.win}개로 낙찰`] : [`${reveal.n}번 자리 → 유찰`, "주인은 마지막에 추첨해요"]) : ["명당 경매", "칠판 (앞)"], true)
+  const riding = !op && reveal && reveal.win && mapOn() && MAP.waiting(reveal.seat);
+  const board = mapOn() ? roomMap(riding ? [`${reveal.n}번 자리 주인은`, "기수가 달려가요"] : op ? [`${op.n}번 자리`, sec0 ? `몰래 고르는 중 · ${sec0}초` : "몰래 고르는 중"] : reveal ? (reveal.win ? [`${reveal.n}번 자리 → ${dn(reveal.wn)}`, `${reveal.win}개로 낙찰`] : [`${reveal.n}번 자리 → 유찰`, "주인은 마지막에 추첨해요"]) : ["명당 경매", "칠판 (앞)"], true)
     : boardHTML({ rows:meta.rows, cols:meta.cols, seats:list, cell:s => seatCellT(s, { clickable:true }) });
   let side;
   if(cur.open){
@@ -1911,7 +1978,7 @@ function tAuction(){
       <button class="wide" data-act="close">마감하고 결과 보기</button></div>`;
   } else {
     const readyN = list.filter(s => s.st === "ready").length;
-    side = `${reveal ? `<div class="card">${revealHTML(reveal, students, dn)}</div>` : ""}
+    side = `${riding ? `<div class="card"><div class="banner"><div class="tg">${reveal.n}번 자리</div><div class="cnt">주인은 누구?</div><div class="muted">기수가 깃발을 들고 달려가고 있어요</div></div></div>` : reveal ? `<div class="card">${revealHTML(reveal, students, dn)}</div>` : ""}
       <div class="card"><h2>다음 자리 열기</h2>
         <p class="muted">왼쪽 자리판에서 자리를 누르면 그 자리가 열려요. 남은 자리 ${readyN}개</p>
         <div class="row" style="margin-bottom:10px"><span style="font-weight:700">입찰 시간</span>${bidTimeSelect()}</div>
@@ -1920,7 +1987,7 @@ function tAuction(){
         <button class="ghost" style="margin-top:8px;width:100%" data-act="rules">규칙 설명 다시 보기</button>
       </div>`;
   }
-  return `<div class="cols${mapOn() ? " wmap" : ""}"><div><div class="card">${lookSeg()}${board}</div>${meta.openStones ? `<div class="card"><h2>남은 바둑돌</h2>${openStonesHTML(students, meta, rs().ledger, null, dn)}</div>` : ""}</div><div>${side}
+  return `<div class="cols${mapOn() ? " wmap" : ""}"><div><div class="card">${lookSeg()}${board}</div>${meta.openStones ? `<div class="card"><h2>남은 바둑돌</h2>${openStonesHTML(students, meta, riding ? Object.fromEntries(Object.entries(rs().ledger).map(([u, n]) => [u, n - (+(bids[reveal.key] || {})[u] || 0)])) : rs().ledger, null, dn)}</div>` : ""}</div><div>${side}
     <div class="card"><div class="row"><h2 style="margin:0">학생 ${Object.keys(students).length}명</h2><span class="sp" style="flex:1"></span>
       <button class="soft" data-act="toggleStones">${T.showStones ? "돌 주기 닫기" : "돌 더 주기"}</button>
       <button class="soft" data-act="toggleQR">${T.showQR ? "QR 닫기" : "QR 보기"}</button></div>
@@ -1951,7 +2018,7 @@ function resultSheet(R, opts={}){
     const cls = "seat" + (s.name ? " g" + s.g : " empty") + (T.swapSel === s.id ? " sel" : "") + " click";
     return `<div class="${cls}" draggable="true" data-dnd="${opts.dnd || "res"}" data-act="swap" data-v="${s.id}">${s.by === "auction" ? '<span class="dot" title="경매로 낙찰"></span>' : ""}<div class="no">${s.n}번</div><div class="nm">${esc(dn(s.name)) || "&nbsp;"}</div></div>`;
   }});
-  const map = mapOn() ? MAP.html({ session:"f" + (R.id || ""), cols:R.cols, flip:T.view === "teacher", sign:["칠판 (앞)", ""],
+  const map = mapOn() ? MAP.html({ session:"f" + (R.id || ""), progress:1, cols:R.cols, flip:T.view === "teacher", sign:["칠판 (앞)", ""],
     seats:R.seats.map(s => ({ id:s.id, n:s.n, r:s.r, c:s.c, x:s.x, y:s.y, rot:s.rot, grp:s.grp, m:{ name:s.name ? dn(s.name) : "", act:"swap", drag:opts.dnd || "res", sel:T.swapSel === s.id ? 1 : 0 } })) }) : "";
   const d = new Date(R.date);
   return `<div class="card">
@@ -1971,8 +2038,8 @@ function tDraw(){
   const list = seatsFromRoom(seats);
   const spinSeat = T.spin ? T.spin.seat : null;
   const canDraw = !T.spin && !T.drawingAll && drawPool().length;
-  const board = mapOn() ? MAP.html({ session:"r" + T.code, cols:meta.cols, sign:T.spin ? [`${T.spin.n}번 자리`, T.spin.done ? "이 자리의 주인!" : "추첨 중"] : emptySeats().length ? ["남은 자리 뽑기", "구름 속 자리의 주인은?"] : ["명당 지도 완성", "칠판 (앞)"],
-    seats:list.map(s => { const r = results[s.id]; return { id:s.id, n:s.n, r:s.r, c:s.c, x:s.x, y:s.y, rot:s.rot, grp:s.grp, m:s.id === spinSeat ? { name:T.spin.cur, spin:1 } : r ? { name:dn(r.name), stones:r.by === "auction" ? s.a || 0 : 0 } : { cloud:1, act:canDraw ? "draw" : "" } }; }) })
+  const board = mapOn() ? MAP.html({ session:"r" + T.code, progress:.75 + .25 * Object.keys(results).length / Math.max(1, Math.min(list.length, Object.keys(students).length)), cols:meta.cols, sign:T.spin ? [`${T.spin.n}번 자리`, T.spin.done ? "이 자리의 주인!" : "추첨 중"] : emptySeats().length ? ["남은 자리 뽑기", "구름 속 자리의 주인은?"] : ["명당 지도 완성", "칠판 (앞)"],
+    seats:list.map(s => { const r = results[s.id]; return { id:s.id, n:s.n, r:s.r, c:s.c, x:s.x, y:s.y, rot:s.rot, grp:s.grp, m:s.id === spinSeat ? { spin:1, msg:"추첨 중" } : r ? { name:dn(r.name), stones:r.by === "auction" ? s.a || 0 : 0 } : { cloud:1, act:canDraw ? "draw" : "" } }; }) })
   : boardHTML({ rows:meta.rows, cols:meta.cols, seats:list, cell:s => {
     const r = results[s.id];
     if(s.id === spinSeat) return `<div class="seat drawn"><div class="no">${s.n}번</div><div class="nm">${esc(T.spin.cur)}</div><div class="st">추첨 중</div></div>`;
@@ -2141,6 +2208,7 @@ function onTeacherChange(e){
   if(e.target.id === "rFile" && e.target.files && e.target.files[0]){ rosterFile(e.target.files[0]); e.target.value = ""; return; }
   if(e.target.dataset && e.target.dataset.act === "condFlag"){ T.cond[e.target.dataset.v] = e.target.checked; LS.set("cond", T.cond); render(); return; }
   if(e.target.id === "nIn"){ T.n = Math.max(1, Math.min(60, Math.floor(+e.target.value || 1))); if(!isUserP(T.preset)) T.layout = genLayout(T.preset, T.n); saveSetup(); render(); }
+  if(e.target.dataset.act === "rider"){ T.rider = e.target.checked; LS.set("rider", T.rider); render(); return; }
   if(e.target.dataset.act === "openStones"){ T.openStones = e.target.checked; LS.set("openStones", T.openStones); const m = T.code && T.room && rs().meta; if(m && m.teacher) roomUpdate({ "meta/openStones":T.openStones }); render(); return; }
   if(e.target.dataset.act === "showBidCount"){ T.showBidCount = e.target.checked; LS.set("showBidCount", T.showBidCount); render(); return; }
   if(e.target.dataset.act === "bidTime"){ T.bidTime = +e.target.value || 0; LS.set("bidTime", T.bidTime); render(); return; }
@@ -2161,7 +2229,11 @@ function studentInit(){
     render();
   });
   sub("seats", "seats", {}); sub("students", "students", {});
-  DB.on(base + "ledger/" + DB.uid, v => { const nv = v == null ? 0 : v; if(S.ledgerSeen && nv < S.ledger){ S.gift = (S.gift || 0) + (S.ledger - nv); clearTimeout(S.giftT); S.giftT = setTimeout(() => { S.gift = 0; render(); }, 4000); } S.ledgerSeen = true; S.ledger = nv; render(); }); sub("wins/" + DB.uid, "wins", {}); sub("reveal", "reveal", null);
+  DB.on(base + "ledger/" + DB.uid, v => { const nv = v == null ? 0 : v; if(S.ledgerSeen && nv < S.ledger){ S.gift = (S.gift || 0) + (S.ledger - nv); clearTimeout(S.giftT); S.giftT = setTimeout(() => { S.gift = 0; render(); }, 4000); } S.ledgerSeen = true; S.ledger = nv; render(); }); sub("wins/" + DB.uid, "wins", {}); 
+  DB.on(base + "reveal", v => {
+    if(S.revSeen && v && v.ride > 0 && (!S.reveal || S.reveal.key !== v.key)){ S.holdKey = v.key; clearTimeout(S.holdT); S.holdT = setTimeout(() => { S.holdKey = null; render(); }, Math.min(3000, v.ride)); }
+    S.revSeen = true; S.reveal = v == null ? null : v; render();
+  });
   sub("results", "results", {}); sub("choice/" + DB.uid, "choice", null); sub("rolling", "rolling", null); sub("nums", "roster", null); sub("claims", "claims", {});
   DB.on(base + "current", v => {
     S.cur = v || {};
@@ -2239,10 +2311,12 @@ function studentHTML(){
   }
   const max = S.meta.maxStones, mine = Math.max(0, max - (S.ledger || 0)), cap = S.meta.maxBid ? S.meta.maxBid : Math.max(max, mine);
   const head = (S.gift ? `<div class="gift">선생님이 바둑돌 ${S.gift}개를 더 주셨어요!</div>` : "") + `<div class="card center" style="padding:12px 16px"><div class="row"><b style="font-size:20px">${esc(me.name)}</b><span style="flex:1"></span><span style="font-weight:800;color:var(--obang-cheong)">남은 돌 ${mine}개</span></div><div style="margin-top:10px" class="stones lg">${stonesHTML(mine, Math.max(max, mine)).replace('<span class="stones">','').replace(/<\/span>$/,'')}</div></div>`;
-  const list = seatsFromRoom(S.seats);
+  const hold = S.holdKey && S.reveal && S.reveal.key === S.holdKey && !S.cur.open && S.meta.status === "auction" ? S.reveal.seat : null;
+  const list = seatsFromRoom(S.seats).map(s => s.id === hold ? { ...s, st:"ready", w:null, wn:"" } : s);
+  if(!hold || !S.ledShown) S.ledShown = S.ledgers;
   const board = `<div class="card mini">${boardHTML({ rows:S.meta.rows, cols:S.meta.cols, seats:list, cell:sSeatCell })}</div>`;
   const st = S.meta.status; let main = "";
-  const myWins = Object.keys(S.wins || {}).filter(id => S.seats[id]);
+  const myWins = Object.keys(S.wins || {}).filter(id => S.seats[id] && id !== hold);
   if(st === "lobby"){
     main = `<div class="card"><h2>선생님이 경매를 시작하길 기다려요</h2><div class="rule">
       자리가 열리면 돌을 몇 개 걸지 몰래 정해요.<br><b>아무와도 겹치지 않은 숫자 중 가장 큰 수</b>를 낸 사람이 낙찰!<br>
@@ -2266,6 +2340,8 @@ function studentHTML(){
         main = `<div class="card">${cd}<div class="muted">지금 열린 자리</div><div class="big">${n}번 자리</div>
           <p class="muted" style="margin:6px 0 0">몇 개를 걸까요? 0은 쉬기예요.</p><div class="nums" style="--nc:${Math.min(cap + 1, 6)}">${nums}</div>${btn}</div>`;
       }
+    } else if(hold){
+      main = `<div class="card center"><div class="muted">${S.reveal.n}번 자리</div><div class="big">주인은 누구?</div><p class="muted">기수가 깃발을 들고 달려가고 있어요. 큰 화면을 봐요.</p></div>`;
     } else if(S.reveal){
       const r = S.reveal;
       const myLine = r.wu === DB.uid ? `<img class="ill" src="ill-win.webp" alt="낙찰받았어요!">` : (!r.wu ? `<img class="ill sm" src="ill-fail.webp" alt="유찰되었어요">` : "");
@@ -2289,7 +2365,7 @@ function studentHTML(){
     main = my ? `<div class="card center"><div class="muted">내 자리</div><div class="big">${S.seats[my] ? S.seats[my].n : ""}번</div><p class="muted">${S.results[my].by === "auction" ? "경매로 낙찰받은 자리예요" : "랜덤으로 정해진 자리예요"}</p></div>`
       : `<div class="card center"><h2>자리가 정해졌어요</h2><p class="muted">선생님 화면을 봐요.</p></div>`;
   }
-  return `${BAND}<div class="phead"><img class="plogo" src="logo.png" alt="명당!"><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu sgrid"><div class="sl">${demo}${head}${main}${S.err ? `<div class="card warnline">${esc(S.err)}</div>` : ""}</div><div class="sr">${st === "auction" && S.meta.openStones && S.ledgers ? `<div class="card osc"><h2>친구들의 남은 바둑돌</h2>${openStonesHTML(S.students, S.meta, S.ledgers, DB.uid)}</div>` : ""}${board}</div></div>`;
+  return `${BAND}<div class="phead"><img class="plogo" src="logo.png" alt="명당!"><span class="muted">방 ${esc(ROOM)}</span></div><div class="stu sgrid"><div class="sl">${demo}${head}${main}${S.err ? `<div class="card warnline">${esc(S.err)}</div>` : ""}</div><div class="sr">${st === "auction" && S.meta.openStones && S.ledgers ? `<div class="card osc"><h2>친구들의 남은 바둑돌</h2>${openStonesHTML(S.students, S.meta, S.ledShown || S.ledgers, DB.uid)}</div>` : ""}${board}</div></div>`;
 }
 function onStudentClick(e){
   const el = e.target.closest("[data-act]"); if(!el || el.disabled) return;
