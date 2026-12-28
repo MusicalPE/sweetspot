@@ -497,7 +497,7 @@ table.list td,table.list th{border-right:1.5px solid var(--border-subtle)}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "3.6.1";
+const VERSION = "3.6.2";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<img src="icon-192.png" alt="" style="width:100%;height:auto;display:block">';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -1688,18 +1688,20 @@ const MAP = (() => {
   const SAY = ["명당이 어디냐!", "저기다!", "여긴가?", "이랴!", "내가 먼저다!", "여기가 명당일세!", "비켜라, 비켜!", "저쪽이 좋겠소", "산이 좋구나!", "물이 좋구나!", "서둘러라!", "아니, 저긴가?"];
   function startIntro(){
     const lines = shuffle(SAY.slice()); let li = 0;
-    const n = Math.max(3, Math.min(tall ? 5 : 7, Math.round(P.length / 3))), T0 = performance.now(), len = fx("talk") ? 6000 : 3400, box = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.setAttribute("class", "crew"); fgE.append(box);
+    const n = Math.max(4, Math.min(7, Math.round(P.length / 3))), T0 = performance.now(), len = fx("talk") ? 6000 : 3400, box = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.setAttribute("class", "crew"); fgE.append(box);
     crew = [...Array(n)].map((_, i) => { const r = makeRider(box, INK), c = { r, t:0 }; let last = null;
       const next = () => { if(!introT) return; if(performance.now() - T0 > len - 250){ r.leave(); return; }
         const far = P.filter(p => p !== last && (!last || Math.hypot(p.x - last.x, p.y - last.y) > lw * 1.6)),
           room = far.filter(p => crew.every(k => k === c || !k.goal || Math.abs(k.goal.x - p.x) > lw * 1.5 || Math.abs(k.goal.y - p.y) > lh * 1.4)), from = room.length ? room : far.length ? far : P, q = from[rand(from.length)]; last = c.goal = q;
-        c.t = setTimeout(next, r.to(q.x, q.y + lh*.36, { s:Math.max(.55, lw/140*.86), W, color:GCOL[i % 8][1], v:(fx("talk") ? .42 : .8) + Math.random()*.16, min:240 }));
-        if(fx("talk") && performance.now() - T0 < len - 1800 && performance.now() > (c.quiet || 0) && crew.filter(k => k.quiet > performance.now()).length < 2 && crew.every(k => { if(k === c || !(k.quiet > performance.now())) return true; const A = c.r.pos(), B = k.r.pos(), near = (x, y, X, Y) => Math.abs(x - X) < 340 && Math.abs(y - Y) < 90; return !near(A.x, A.y, B.x, B.y) && !near(q.x, q.y, k.goal.x, k.goal.y); })){ r.say(lines[li++ % lines.length], 2000); c.quiet = performance.now() + 2000 } };
+        c.t = setTimeout(next, r.to(q.x, q.y + lh*.36, { s:Math.max(.55, lw/140*.86), W, color:GCOL[i % 8][1], v:(fx("talk") ? .42 : .8) + Math.random()*.16, min:240 })); };
+      // 기수마다 저마다 떠듦
+      const talk = () => { if(!introT || performance.now() - T0 > len - 1200) return; r.say(lines[li++ % lines.length], 2000); c.s = setTimeout(talk, 2250 + Math.random()*500); };
+      if(fx("talk")) c.s = setTimeout(talk, 350 + i * 220);
       c.t = setTimeout(next, i * 130); return c; });
     const top = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.append(top); crew.forEach(c => top.append(c.r.sayE));   // 말풍선은 맨 위에
-    introT = setTimeout(() => { const old = crew; crew = []; introT = 0; anim(box, [{ opacity:1 }, { opacity:1, offset:.62 }, { opacity:0 }], 1200, { fill:"forwards" }); sweep = () => { sweep = null; old.forEach(c => { clearTimeout(c.t); c.r.off(); }); box.remove(); }; const mine = sweep; setTimeout(() => { if(sweep === mine) mine(); }, 1200); if(document.querySelector("[data-mapslot]") && el.isConnected) paint(true); }, len);
+    introT = setTimeout(() => { const old = crew; crew = []; introT = 0; anim(box, [{ opacity:1 }, { opacity:1, offset:.62 }, { opacity:0 }], 1200, { fill:"forwards" }); sweep = () => { sweep = null; old.forEach(c => { clearTimeout(c.t); clearTimeout(c.s); c.r.off(); }); box.remove(); }; const mine = sweep; setTimeout(() => { if(sweep === mine) mine(); }, 1200); if(document.querySelector("[data-mapslot]") && el.isConnected) paint(true); }, len);
   }
-  function endIntro(){ if(sweep) sweep(); if(!introT) return; clearTimeout(introT); introT = 0; crew.forEach(c => { clearTimeout(c.t); c.r.off(); }); crew = []; const b = fgE.querySelector(".crew"); if(b) b.remove(); }
+  function endIntro(){ if(sweep) sweep(); if(!introT) return; clearTimeout(introT); introT = 0; crew.forEach(c => { clearTimeout(c.t); clearTimeout(c.s); c.r.off(); }); crew = []; const b = fgE.querySelector(".crew"); if(b) b.remove(); }
   function rideTo(p, probe){ const fw = p.fw, s = Math.max(.6, lw/140*.98), many = queue.length > 1; if(probe) return Math.round((Math.min(p.x, W - p.x) + 110*s + 40) / .85); return rider.to(p.x - fw/2, p.y + lh*.36, { s, W, color:p.t[1], v:many ? 2.6 : req.calmRide ? .85 : 1.15, min:many ? 180 : 260, stop:!many }); }
   function run(){
     if(rideT || !queue.length) return; const p = P.find(q => q.id === queue[0]); if(!p){ queue.shift(); return run(); }
