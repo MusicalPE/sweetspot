@@ -429,6 +429,9 @@ table.list td,table.list th{border-right:1.5px solid var(--border-subtle)}
 }
 /* 출력 */
 .printonly{display:none}
+.fxrow{flex-wrap:nowrap;padding:5px 0;align-items:flex-start}
+.fxrow input{margin-top:5px;flex:none}
+.nofx .board *,.nofx .spinwrap *{animation:none!important;transition:none!important}
 .ostones{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 .os{display:flex;align-items:center;gap:6px;border:1.5px solid var(--border-subtle);border-radius:8px;padding:5px 9px;background:#fff;font-weight:700;font-size:16px;min-width:0}
 .os span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -484,7 +487,7 @@ table.list td,table.list th{border-right:1.5px solid var(--border-subtle)}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "3.4.0";
+const VERSION = "3.5.0";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<img src="icon-192.png" alt="" style="width:100%;height:auto;display:block">';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -523,7 +526,7 @@ const LS = {
     try{ localStorage.removeItem("sa_"+k); }catch(e){}
   }
 };
-const PREF_KEYS = ["preset","n","layout","max","customLayout","freeLayout","customEdit","history","sound","video","code","method","bidTime","showBidCount","maxBid","look","openStones","rider"];
+const PREF_KEYS = ["preset","n","layout","max","customLayout","freeLayout","customEdit","history","sound","video","code","method","bidTime","showBidCount","maxBid","look","openStones","rider","fx"];
 async function loadCloudPrefs(uid){
   const v = await DB.get("users/" + uid + "/prefs");
   CLOUD.uid = uid; CLOUD.cache = {};
@@ -795,6 +798,11 @@ function seatMeta(seats, cols){
   return { P, G, F, E };
 }
 
+/* 애니메이션 효과: 하나씩 켜고 끔 */
+const FXS = [["crowd","바로 배치: 기수들이 뛰어다니다 구름으로 덮이기"],["rider","말 탄 기수가 달려와 깃발 꽂기"],["flag","깃발이 내려와 꽂히기"],["cloud","구름이 몰려오고 걷히기"],["vein","산의 기운이 자리로 흘러가기"],["sky","해와 달 움직이기"],["spin","남은 자리 룰렛 돌리기"]];
+function loadFx(){ const o = LS.get("fx", null) || {}, r = {}; FXS.forEach(([k]) => r[k] = o[k] != null ? !!o[k] : k === "rider" ? LS.get("rider", true) !== false : true); return r; }
+const calmPC = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fx = k => !!T.fx[k] && !calmPC();
 const T = {
   preset: LS.get("preset", "pair3"),
   n: LS.get("n", 24),
@@ -803,14 +811,14 @@ const T = {
   code: LS.get("code", null),
   room: null, roomLoaded:false, off:null,
   autoClose: true, showStones: false, showQR: false, showSettings: false, showRules: false, video: LS.get("video", DEFAULT_VIDEO), needLogin: false, loginBusy: false,
-  look: LS.get("look", "map"), openStones: LS.get("openStones", false), rider: LS.get("rider", true), customEdit: LS.get("customEdit", true), bidTime: LS.get("bidTime", 0), showBidCount: LS.get("showBidCount", false), tab:"seat", method: LS.get("method", "auction"), roster: LS.get("roster", []), cond: Object.assign(condDefault(), LS.get("cond", {})), editMode:"toggle", gsel:new Set(), draft:null, revealN:null, draftDetail:false, pasteOpen:false, view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
+  look: LS.get("look", "map"), openStones: LS.get("openStones", false), fx: loadFx(), customEdit: LS.get("customEdit", true), bidTime: LS.get("bidTime", 0), showBidCount: LS.get("showBidCount", false), tab:"seat", method: LS.get("method", "auction"), roster: LS.get("roster", []), cond: Object.assign(condDefault(), LS.get("cond", {})), editMode:"toggle", gsel:new Set(), draft:null, revealN:null, draftDetail:false, pasteOpen:false, view: "student", sound: LS.get("sound", true), spin: null, drawingAll: false, swapSel: null, result: null, histView: null, closing: false, busy: false
 };
 if(T.roster.length) T.n = T.roster.length;
 if(!T.layout) T.layout = genLayout(T.preset, T.n);
 function loadTeacherPrefs(){
   T.preset = LS.get("preset", "pair3"); T.n = LS.get("n", 24); T.layout = LS.get("layout", null);
   T.maxStones = LS.get("max", 7); T.maxBid = LS.get("maxBid", 5); T.code = LS.get("code", null); T.customEdit = LS.get("customEdit", true);
-  T.sound = LS.get("sound", true); T.video = LS.get("video", DEFAULT_VIDEO); T.bidTime = LS.get("bidTime", 0); T.showBidCount = LS.get("showBidCount", false); T.look = LS.get("look", "map"); T.openStones = LS.get("openStones", false); T.rider = LS.get("rider", true);
+  T.sound = LS.get("sound", true); T.video = LS.get("video", DEFAULT_VIDEO); T.bidTime = LS.get("bidTime", 0); T.showBidCount = LS.get("showBidCount", false); T.look = LS.get("look", "map"); T.openStones = LS.get("openStones", false); T.fx = loadFx();
   T.method = LS.get("method", "auction"); T.roster = LS.get("roster", []); T.cond = Object.assign(condDefault(), LS.get("cond", {}));
   if(T.roster.length) T.n = T.roster.length;
   if(!T.layout || !T.layout.cells) T.layout = genLayout(T.preset, T.n);
@@ -988,7 +996,7 @@ async function drawSeat(id, fast=false){
   T.spin = { seat:id, n:seats[id].n, cur:names[rand(names.length)], done:false };
   render();
   roomUpdate({ rolling:{ seat:id, n:seats[id].n } });
-  if(names.length > 1){
+  if(names.length > 1 && fx("spin")){
     const steps = fast ? 12 : 26;
     let last = T.spin.cur;
     for(let i=0;i<steps;i++){
@@ -1448,7 +1456,7 @@ function tDraft(){
   const ok = !items.length;
   const hidden = D.seats.filter(s => s.name && !D.shown.has(s.id)).length;
   if(!D.mk) D.mk = "d" + Date.now() + Math.random();
-  const board = mapOn() ? MAP.html({ session:D.mk, progress:1 - hidden / Math.max(1, D.seats.filter(s => s.name).length), cols:D.cols, flip:T.view === "teacher", sign:hidden ? ["구름 속의 명당", "누구 자리일까요"] : ["명당 지도 완성", "칠판 (앞)"],
+  const board = mapOn() ? MAP.html({ session:D.mk, crowd:true, progress:1 - hidden / Math.max(1, D.seats.filter(s => s.name).length), cols:D.cols, flip:T.view === "teacher", sign:hidden ? ["구름 속의 명당", "누구 자리일까요"] : ["명당 지도 완성", "칠판 (앞)"],
     seats:D.seats.map(s => { const hide = s.name && !D.shown.has(s.id); return { id:s.id, n:s.n, r:s.r, c:s.c, x:s.x, y:s.y, rot:s.rot, grp:s.grp, m:hide ? { cloud:1, act:"dreveal" } : { name:s.name || "", act:"dswap", drag:"draft", sel:T.swapSel === s.id ? 1 : 0 } }; }) })
   : boardHTML({ rows:D.rows, cols:D.cols, flip:T.view === "teacher", seats:D.seats, cell:s => {
     if(s.name && !D.shown.has(s.id)) return `<div class="seat q click" data-act="dreveal" data-v="${s.id}"><div class="no">${s.n}번</div><div class="nm">?</div></div>`;
@@ -1538,6 +1546,7 @@ function makeRider(root,INK){
       if(!on){ on=true; dir=tx<W/2?1:-1; x=dir>0?-110*s:W+110*s; y=ty+18; rear=0; gait=1; el.style.display=""; last=performance.now(); raf=requestAnimationFrame(tick); }
       hold(1); const d=tx-20*s*(Math.abs(tx-x)<5?dir:Math.sign(tx-x)), ms=Math.max(o.min||0,Math.hypot(d-x,ty-y)/(o.v||.85)); go(d,ty,ms,o.stop); return ms; },
     plant(stay,big){ hold(0); if(big) rear=1; clearTimeout(bye); bye=setTimeout(()=>go(dir>0?W+130*s:-130*s,y+10,(dir>0?W+130*s-x:x+130*s)/.95,0,off),stay); },
+    leave(){ clearTimeout(bye); if(on) go(dir>0?W+130*s:-130*s,y,(dir>0?W+130*s-x:x+130*s)/1.5,0,off); },
     pos:()=>({on,x,y}) };
 }
 /* ───────── 명당 지도 (선생님 화면) ─────────
@@ -1546,7 +1555,7 @@ function makeRider(root,INK){
 const MAP = (() => {
   const INK = "#2A2522", cw = 16, f = n => n.toFixed(1), rad = a => a * Math.PI / 180;
   const CC = [["#D5E8EE","#2D728F"],["#F6D9D0","#C84B31"],["#E6E2D6","#2B2B2B"]];
-  let el = null, fgE, bgE, req = null, geoKey = "", session = "", prev = {}, P = [], W, H, tall, lw, lh, base, srcY, cx, reach = null, gw, gh, flip = false, sizeKey = "", drag = null, veinId = null, rider = null, queue = [], rideT = 0, want = {};
+  let el = null, fgE, bgE, req = null, geoKey = "", session = "", prev = {}, P = [], W, H, tall, lw, lh, base, srcY, cx, reach = null, gw, gh, flip = false, sizeKey = "", drag = null, veinId = null, rider = null, queue = [], rideT = 0, want = {}, crew = [], introT = 0, introSeen = {};
   let sd = 7; const sr = (a, b) => { sd = (sd * 16807) % 2147483647; return a + (sd / 2147483647) * (b - a); };
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
   const anim = (n, k, ms, o = {}) => { if(!calm() && n.animate) return n.animate(k, { duration:ms, easing:"cubic-bezier(.3,.9,.4,1)", ...o }); };
@@ -1639,12 +1648,12 @@ const MAP = (() => {
         <g class="st" transform="translate(${f(-lw*.06)} ${f(lh/2*(1-tn)+lw*.3*tn-lw*.09)}) scale(${k})"></g>
         <g class="cloud" opacity="0"><g transform="scale(${k} ${(lw/140*(1+.12*tn)).toFixed(3)})">${cloudArt}</g><text y="${f(lw*.045)}" font-size="${f(lw*.17)}" fill="#2D728F">${p.n}번</text></g></g>`; }).join("");
     P.forEach((p, i) => { p.g = fgE.querySelectorAll(".mseat")[i]; p.q = {}; for(const c of ["top","tint","ring","no","msg","flag","nm","st","cloud"]) p.q[c] = p.g.querySelector("." + c); });
-    halt(); rider = makeRider(fgE, INK); prev = {}; return true;
+    halt(); endIntro(); rider = makeRider(fgE, INK); prev = {}; return true;
   }
   const stoneArt = n => { const m = Math.min(n, 7), k = m > 5 ? 17 : 21; return [...Array(m)].map((_, j) => `<ellipse cx="${(j-(m-1)/2)*k}" cy="0" rx="9.5" ry="7" fill="${j%2 ? "#fff" : "#2B2B2B"}" stroke="${INK}" stroke-width="2.2"/>`).join("") + (n > 7 ? `<text x="${m*k/2+14}" y="7" font-size="20" fill="${INK}">${n}</text>` : ""); };
   function vein(id, ms){
     const p = P.find(q => q.id === id), v0 = fgE.querySelector(".v0"), v1 = fgE.querySelector(".v1");
-    if(!p || flip || !reach){ v0.setAttribute("opacity", 0); v1.setAttribute("opacity", 0); return; }
+    if(!p || flip || !reach || !T.fx.vein){ v0.setAttribute("opacity", 0); v1.setAttribute("opacity", 0); return; }
     const { cost, F, S } = reach, R = []; let u = Math.floor(p.y/cw)*gw + Math.floor(p.x/cw);
     for(let k=0; u>=0 && k<4000; u=F[u], k++){ R.unshift([(u%gw+.5)*cw, (Math.floor(u/gw)+.5)*cw]); if(u === S) break; }
     const own = q => inside(p, q[0], q[1], 8), K = R.filter(q => !own(q)), L = [[W/2, srcY-14]]; K.push([p.x, p.y]);
@@ -1655,13 +1664,25 @@ const MAP = (() => {
   }
   // 해: 동쪽(왼쪽 청룡)에서 떠서 자리가 정해질수록 서쪽(오른쪽 백호)으로 감. 다 정해지면 해가 지고 달이 뜸
   function sky(t, live){
+    if(!T.fx.sky){ t = .14; live = false; }
     const at = (e, x, y, o) => { e.style.transition = live ? "transform 1.1s ease-in-out,opacity .8s" : "none"; e.style.transform = `translate(${f(x)}px,${f(y)}px)`; e.style.opacity = o; }, X = k => W/2 + (k*2-1)*W*.4, end = t >= 1;
     at(bgE.querySelector(".sun"), end ? W*.95 : X(t), end ? 330 : (tall ? 44 : 50) + (1 - Math.sin(Math.PI*t)) * (tall ? 120 : 140), end ? 0 : 1);
     at(bgE.querySelector(".moon"), X(.12), end ? 72 : 230, end ? 1 : 0);
   }
   // 말 탄 기수: 새로 정해진 자리를 차례로 달려가 깃발을 꽂음
-  const riderOn = () => T.rider && !calm();
+  const riderOn = () => fx("rider");
   function halt(){ clearTimeout(rideT); rideT = 0; queue = []; if(rider) rider.off(); }
+  // 바로 배치: 기수 여럿이 이리저리 뛰어다니다가 구름이 몰려와 덮음
+  function startIntro(){
+    const n = Math.max(3, Math.min(tall ? 5 : 7, Math.round(P.length / 3))), T0 = performance.now(), len = 2900, box = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.setAttribute("class", "crew"); fgE.append(box);
+    crew = [...Array(n)].map((_, i) => { const r = makeRider(box, INK), c = { r, t:0 }; let last = null;
+      const next = () => { if(!introT) return; if(performance.now() - T0 > len - 250){ r.leave(); return; }
+        const far = P.filter(p => p !== last && (!last || Math.hypot(p.x - last.x, p.y - last.y) > lw * 1.6)), q = (far.length ? far : P)[rand((far.length ? far : P).length)]; last = q;
+        c.t = setTimeout(next, r.to(q.x, q.y + lh*.36, { s:Math.max(.55, lw/140*.86), W, color:GCOL[i % 8][1], v:1.15 + Math.random()*.5, min:240 })); };
+      c.t = setTimeout(next, i * 130); return c; });
+    introT = setTimeout(() => { const old = crew; crew = []; introT = 0; anim(box, [{ opacity:1 }, { opacity:1, offset:.62 }, { opacity:0 }], 1200, { fill:"forwards" }); setTimeout(() => { old.forEach(c => { clearTimeout(c.t); c.r.off(); }); box.remove(); }, 1200); if(document.querySelector("[data-mapslot]") && el.isConnected) paint(true); }, len);
+  }
+  function endIntro(){ if(!introT) return; clearTimeout(introT); introT = 0; crew.forEach(c => { clearTimeout(c.t); c.r.off(); }); crew = []; const b = fgE.querySelector(".crew"); if(b) b.remove(); }
   function rideTo(p, probe){ const fw = p.fw, s = Math.max(.6, lw/140*.98), many = queue.length > 1; if(probe) return Math.round((Math.min(p.x, W - p.x) + 110*s + 40) / .85); return rider.to(p.x - fw/2, p.y + lh*.36, { s, W, color:p.t[1], v:many ? 2.6 : req.calmRide ? .85 : 1.15, min:many ? 180 : 260, stop:!many }); }
   function run(){
     if(rideT || !queue.length) return; const p = P.find(q => q.id === queue[0]); if(!p){ queue.shift(); return run(); }
@@ -1670,6 +1691,8 @@ const MAP = (() => {
   // 바뀐 자리만 고쳐 그림. live: 바뀌는 순간을 움직임으로 보여 줌
   function paint(live){
     want = {}; req.seats.forEach(s => want[s.id] = s.m || {});
+    if(introT && Object.values(want).some(v => v.name)) endIntro();
+    if(introT) for(const k in want) if(want[k].cloud) want[k] = {};
     if(!live) halt();
     const news = live && riderOn() ? P.filter(p => { const v = want[p.id] || {}, o = prev[p.id]; return v.name && !v.spin && o && !o.name && !queue.includes(p.id); }) : [];
     queue = queue.filter((id, k) => (k === 0 && rideT) || (want[id] || {}).name);
@@ -1678,7 +1701,7 @@ const MAP = (() => {
     run();
     const op = req.seats.find(s => s.m && s.m.open), oid = op ? op.id : queue.includes(veinId) ? veinId : null;
     if(oid !== veinId || !live){ const grow = live && oid && oid !== veinId; veinId = oid; vein(oid, grow ? 1100 : 0); }
-    const [a, b] = req.sign, s1 = fgE.querySelector(".s1"); s1.textContent = a; fgE.querySelector(".s2").textContent = b || "";
+    const [a, b] = introT ? ["명당을 찾아라", "기수들이 자리를 고르는 중"] : req.sign, s1 = fgE.querySelector(".s1"); s1.textContent = a; fgE.querySelector(".s2").textContent = b || "";
     s1.setAttribute("font-size", f(Math.min(b ? 35 : 42, (tall ? 335 : 420) / Math.max(1, [...a].length) * 1.15))); s1.setAttribute("y", b ? -8 : 9);
     sky(Math.max(0, Math.min(1, req.progress || 0)), live);
   }
@@ -1695,14 +1718,14 @@ const MAP = (() => {
       if(v.act){ p.g.setAttribute("data-act", v.act); p.g.classList.add("click"); } else { p.g.removeAttribute("data-act"); p.g.classList.remove("click"); }
       if(v.drag) p.g.setAttribute("data-mdrag", v.drag); else p.g.removeAttribute("data-mdrag");
       if(live){
-        if(flag && (!old.name || old.spin) && !v.spin){
+        if(!T.fx.flag){} else if(flag && (!old.name || old.spin) && !v.spin){
           anim(q.flag, [{ transform:"translateY(-90px)", opacity:.5 }, { transform:"translateY(8px)", opacity:1, offset:.55 }, { transform:"translateY(-5px)", offset:.75 }, { transform:"none" }], 560);
           anim(q.tint, [{ opacity:0 }, { opacity:1 }], 700, { delay:200, fill:"backwards" });
         } else if(flag && !v.spin && old.name !== v.name) anim(q.flag, [{ transform:"translateY(-26px)" }, { transform:"translateY(4px)", offset:.6 }, { transform:"none" }], 380);
-        if(old.cloud && !v.cloud){ const d = i%2 ? 1 : -1; anim(q.cloud, [{ transform:"none", opacity:1 }, { transform:`translate(${d*120}px,-26px)`, opacity:0 }], 620); }
-        if(v.open && !old.open) anim(q.top, [{ transform:"scale(1)" }, { transform:"scale(1.08)" }, { transform:"scale(1)" }], 700, { delay:900 });
+        if(old.cloud && !v.cloud && T.fx.cloud){ const d = i%2 ? 1 : -1; anim(q.cloud, [{ transform:"none", opacity:1 }, { transform:`translate(${d*120}px,-26px)`, opacity:0 }], 620); }
+        if(v.open && !old.open && T.fx.vein) anim(q.top, [{ transform:"scale(1)" }, { transform:"scale(1.08)" }, { transform:"scale(1)" }], 700, { delay:900 });
       }
-      if(v.cloud && !old.cloud && (live || req.enter)){ const d = p.x < W/2 ? -1 : 1; anim(q.cloud, [{ transform:`translateX(${d*500}px)`, opacity:0 }, { transform:"none", opacity:1 }], 700, { delay:Math.min(p.x, W-p.x)/W*600, fill:"backwards" }); }
+      if(v.cloud && !old.cloud && (live || req.enter) && T.fx.cloud){ const d = p.x < W/2 ? -1 : 1; anim(q.cloud, [{ transform:`translateX(${d*500}px)`, opacity:0 }, { opacity:1, offset:.25 }, { transform:"none", opacity:1 }], 700, { delay:Math.min(p.x, W-p.x)/W*600, fill:"backwards" }); }
       prev[p.id] = { ...v, key };
   }
   function sync(fromSize){
@@ -1712,12 +1735,17 @@ const MAP = (() => {
       bgE = el.firstChild; fgE = el.lastChild;
       new ResizeObserver(() => { const k = el.clientWidth + "x" + el.clientHeight; if(el.isConnected && el.clientWidth && k !== sizeKey) sync(true); }).observe(el);
       el.addEventListener("pointerdown", dragStart);
+      el.addEventListener("click", () => { if(introT){ endIntro(); paint(true); } });   // 누르면 건너뜀
     }
     if(el.parentNode !== slot) slot.appendChild(el);
     const gk = JSON.stringify([!!req.flip, req.cols, req.seats.map(s => [s.id, s.n, s.r, s.c, s.x, s.y, s.rot || 0, s.grp || 0])]), sk = el.clientWidth + "x" + el.clientHeight;
     let live = !fromSize && req.session === session;
     if(gk !== geoKey || sk !== sizeKey){ if(!build()) return; geoKey = gk; sizeKey = sk; live = false; }
-    if(req.session !== session){ prev = {}; session = req.session; req.enter = !fromSize; }
+    if(req.session !== session){
+      endIntro(); prev = {}; session = req.session; req.enter = !fromSize;
+      if(req.crowd && !introSeen[session] && fx("crowd") && P.length && req.seats.some(s => s.m && s.m.cloud) && !req.seats.some(s => s.m && s.m.name)) startIntro();
+      introSeen[session] = 1;
+    }
     paint(live);
   }
   // 이름 깃발을 끌어서 다른 자리에 놓기 (마우스·펜). 손가락은 두 자리를 차례로 누름
@@ -1813,8 +1841,10 @@ function settingsHTML(){
     </div>
     <div class="card"><h2>입찰 시간</h2><div class="row">${bidTimeSelect()}<span class="muted">자리가 열린 뒤 이 시간이 지나면 자동으로 마감돼요. 안 낸 아이는 쉬기(0개)로 처리돼요.</span></div>
       <label class="row" style="margin-top:10px"><input type="checkbox" data-act="showBidCount" ${T.showBidCount ? "checked" : ""}> 경매 중에 낸 사람 수와 이름 보이기 <span class="muted">(끄면 마감할 때까지 아무도 몰라요)</span></label></div>
-    <div class="card"><h2>명당 지도</h2><label class="row"><input type="checkbox" data-act="rider" ${T.rider ? "checked" : ""}> 말 탄 기수가 깃발 꽂아 주기</label>
-      <p class="muted" style="margin-bottom:0">끄면 기수 없이 깃발이 바로 꽂혀서 진행이 조금 빨라져요.</p></div>
+    <div class="card"><h2>애니메이션 효과</h2>
+      <div class="row" style="margin-bottom:10px"><button class="ghost" data-act="fxAll" data-v="1">모두 켜기</button><button class="ghost" data-act="fxAll" data-v="0">모두 끄기</button></div>
+      ${FXS.map(([k, l]) => `<label class="row fxrow"><input type="checkbox" data-act="fx" data-v="${k}" ${T.fx[k] ? "checked" : ""}> ${l}</label>`).join("")}
+      <p class="muted" style="margin-bottom:0">${calmPC() ? "이 컴퓨터는 '동작 줄이기'(윈도우 설정의 애니메이션 효과 끔)로 되어 있어서 여기서 켜도 효과가 나오지 않아요." : "끄면 그만큼 진행이 빨라져요. 룰렛 말고는 명당 지도에서 나오는 효과예요."}</p></div>
     <div class="card"><h2>남은 바둑돌 공개</h2><label class="row"><input type="checkbox" data-act="openStones" ${T.openStones ? "checked" : ""}> 아이들에게 서로의 남은 바둑돌 보여 주기</label>
       <p class="muted" style="margin-bottom:0">켜면 경매하는 동안 큰 화면과 아이들 화면에 친구마다 남은 돌이 몇 개인지 나와요. 누가 얼마나 걸 수 있을지 헤아려 보는 작전이 생겨요. 아이들 화면에는 이름 없이 번호로만 보이고, 이번에 몇 개를 냈는지는 마감할 때까지 보이지 않아요.</p></div>
     <div class="card"><h2>소리</h2><label class="row"><input type="checkbox" data-act="sound" ${T.sound ? "checked" : ""}> 룰렛이 돌 때 소리 내기</label></div>
@@ -1846,10 +1876,10 @@ const HELP = [
   ["direct","바로 배치", `<ol>
     <li>'자리 정하는 방식'에서 <b>바로 배치</b>를 골라요. (명단이 필요해요)</li>
     <li>아이들이 보지 않을 때 <b>설정 → 조건</b>에서 원하는 조건을 골라요. 이전 짝 피하기, 남녀 짝, 떨어뜨릴·붙일 친구, 자리 이력 반영, 7942 결과 불러오기.</li>
-    <li><b>자리 정하기</b>를 누르면 모든 자리가 물음표로 가려져요.</li>
+    <li><b>자리 정하기</b>를 누르면 모든 자리가 가려져요. 지도에서는 기수들이 뛰어다닌 뒤 구름이 덮이고, 지도를 누르면 건너뛰어요.</li>
     <li>물음표 자리를 눌러 하나씩 공개하거나, '차례로 공개하기'·'한 번에 공개'를 써요.</li>
     <li>이름을 끌어서 옮기거나 두 자리를 차례로 눌러 바꾼 뒤 <b>이대로 확정</b>.</li>
-    <li>자리 위의 <b>명당 지도 / 자리판</b> 단추로 화면 모양을 바꿀 수 있어요. 지도에서는 물음표 대신 구름을 눌러요. 자리가 정해질수록 해가 동쪽에서 서쪽으로 가고, 말 탄 기수는 <b>설정 → 기본</b>에서 끌 수 있어요. 출력은 언제나 자리판으로 나와요.</li>
+    <li>자리 위의 <b>명당 지도 / 자리판</b> 단추로 화면 모양을 바꿀 수 있어요. 지도에서는 물음표 대신 구름을 눌러요. 자리가 정해질수록 해가 동쪽에서 서쪽으로 가고, 말 탄 기수 같은 움직임은 <b>설정 → 기본 → 애니메이션 효과</b>에서 하나씩 끌 수 있어요. 출력은 언제나 자리판으로 나와요.</li>
   </ol><p class="muted">'선생님 확인'에 숫자가 있으면 지키지 못한 조건이 있다는 뜻이에요. '보기'로 내용을 확인하세요.</p>`],
   ["layout","자리판 꾸미기", `<ol>
     <li>'이 배치를 고쳐서 쓰기' 또는 '직접 배치'를 눌러요.</li>
@@ -2184,6 +2214,7 @@ function onTeacherClick(e){
     case "giveStone": { const [u, d] = v.split(","); giveStones([u], +d); break; }
     case "giveAll": { if(confirm("학생 모두에게 바둑돌을 하나씩 더 줄까요?")) giveStones(Object.keys(rs().students), 1); break; }
     case "toggleQR": T.showQR = !T.showQR; render(); break;
+    case "fxAll": FXS.forEach(([k]) => T.fx[k] = v === "1"); LS.set("fx", T.fx); render(); break;
     case "view": T.view = v; render(); break;
     case "look": T.look = v; LS.set("look", v); render(); break;
     case "print": window.print(); break;
@@ -2208,7 +2239,7 @@ function onTeacherChange(e){
   if(e.target.id === "rFile" && e.target.files && e.target.files[0]){ rosterFile(e.target.files[0]); e.target.value = ""; return; }
   if(e.target.dataset && e.target.dataset.act === "condFlag"){ T.cond[e.target.dataset.v] = e.target.checked; LS.set("cond", T.cond); render(); return; }
   if(e.target.id === "nIn"){ T.n = Math.max(1, Math.min(60, Math.floor(+e.target.value || 1))); if(!isUserP(T.preset)) T.layout = genLayout(T.preset, T.n); saveSetup(); render(); }
-  if(e.target.dataset.act === "rider"){ T.rider = e.target.checked; LS.set("rider", T.rider); render(); return; }
+  if(e.target.dataset.act === "fx"){ T.fx[e.target.dataset.v] = e.target.checked; LS.set("fx", T.fx); render(); return; }
   if(e.target.dataset.act === "openStones"){ T.openStones = e.target.checked; LS.set("openStones", T.openStones); const m = T.code && T.room && rs().meta; if(m && m.teacher) roomUpdate({ "meta/openStones":T.openStones }); render(); return; }
   if(e.target.dataset.act === "showBidCount"){ T.showBidCount = e.target.checked; LS.set("showBidCount", T.showBidCount); render(); return; }
   if(e.target.dataset.act === "bidTime"){ T.bidTime = +e.target.value || 0; LS.set("bidTime", T.bidTime); render(); return; }
@@ -2443,7 +2474,7 @@ function render(){
     raf = 0;
     const html = IS_STUDENT ? studentHTML() : teacherHTML();
     if(html !== lastHTML){ lastHTML = html; $app.innerHTML = html; }
-    if(!IS_STUDENT) MAP.sync();
+    if(!IS_STUDENT){ document.body.classList.toggle("nofx", !Object.values(T.fx).some(Boolean)); MAP.sync(); }
   });
 }
 (async () => {
