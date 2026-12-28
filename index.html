@@ -497,7 +497,7 @@ table.list td,table.list th{border-right:1.5px solid var(--border-subtle)}
 <script src="qrcode.js"></script>
 <script>
 "use strict";
-const VERSION = "3.6.0";
+const VERSION = "3.6.1";
 const DEFAULT_VIDEO = "https://youtu.be/5JUlIaOSQWk";
 const ICON = '<img src="icon-192.png" alt="" style="width:100%;height:auto;display:block">';
 const BAND = '<div class="band noprint"><i></i><i></i><i></i><i></i><i></i></div>';
@@ -1534,16 +1534,16 @@ function makeRider(root,INK){
       <path d="M-8 -106C0 -98 8 -98 18 -102" stroke="${INK}" stroke-width="14" stroke-linecap="round" fill="none"/><path d="M-8 -106C0 -98 8 -98 16 -102" stroke="#3C87A6" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="20" cy="-103" r="5.500" fill="#F3D3B0" stroke="${INK}" stroke-width="2.4"/></g>
     </g></g></g>`);
   const el=root.lastElementChild,q=c=>el.querySelector(c),sayE=q(".say"),rb=q(".rb"),hs=q(".hs"),dust=q(".dust"),legs=[...el.querySelectorAll(".lg")].map((g,i)=>({g,k:g.querySelector(".kn"),x:+g.dataset.x,y:+g.dataset.y,front:+g.dataset.x>0,o:[.5,0,0,.55][i]}));
-  let x=0,y=0,dir=1,s=1,W=0,on=false,mv=null,ph=0,last=0,raf=0,rear=0,gait=0,sayT=0,bw=0,bye=0,flag=1,seed=0;
+  let x=0,y=0,dir=1,s=1,W=0,on=false,mv=null,ph=0,last=0,raf=0,rear=0,gait=0,sayT=0,bw=0,pace=1,bye=0,flag=1,seed=0;
   const n=v=>v.toFixed(1);
   function tick(t){
     raf=requestAnimationFrame(tick); const dt=Math.min(50,t-last||16); last=t; let run=0;
     if(mv){ const k=Math.min(1,(t-mv.t0)/mv.ms),e=mv.soft?1-Math.pow(1-k,1.7):k; x=mv.x0+(mv.x1-mv.x0)*e; y=mv.y0+(mv.y1-mv.y0)*e; run=1; if(k>=1){ const f=mv.end; mv=null; if(f) f(); } }
-    gait+=((run?1:0)-gait)*Math.min(1,dt/90); ph+=dt*.0165*(run?1:.4); rear=Math.max(0,rear-dt/520);
+    gait+=((run?1:0)-gait)*Math.min(1,dt/90); ph+=dt*.0165*(run?pace:.4); rear=Math.max(0,rear-dt/520);
     const r=Math.sin(Math.min(1,rear)*Math.PI)*20, bob=Math.abs(Math.sin(ph))*9*gait;
     rb.setAttribute("transform",`translate(${n(x)} ${n(y)}) scale(${(s*dir).toFixed(3)} ${s.toFixed(3)})`); hs.setAttribute("transform",`translate(0 ${n(-bob-2)}) rotate(${n(-r+Math.sin(ph*2)*3.2*gait)} -32 -20)`);
     for(const l of legs){ const a=ph*2+l.o*2+(l.front?0:2.2),th=-Math.sin(a)*42*gait-(l.front?r*1.6:-r*.9), kn=Math.max(0,Math.cos(a))*62*gait+(l.front?r*3:0); l.g.setAttribute("transform",`translate(${l.x} ${l.y}) rotate(${n(th)})`); l.k.setAttribute("transform",`translate(0 22) rotate(${n(kn)})`); }
-    if(bw) sayE.setAttribute("transform",`translate(${n(Math.max(bw/2+8,Math.min(W-bw/2-8,x+dir*20*s)))} ${n(Math.max(56,y-228*s))})`);
+    if(bw) sayE.setAttribute("transform",`translate(${n(Math.max(bw/2+8,Math.min(W-bw/2-8,x+dir*20*s)))} ${n(Math.max(60,y-228*s))})`);
     const w=Math.sin(ph*3)*5; q(".tl").setAttribute("transform",`rotate(${n(Math.sin(ph*2)*10*gait-(1-gait)*32)} -42 -62)`); q(".sash").setAttribute("transform",`rotate(${n(w*1.5)} -22 -86)`); q(".tas").setAttribute("transform",`rotate(${n(w)} -2 -147)`);
     q(".cl").setAttribute("d",`M20 -208Q0 ${n(-214+w)} -20 ${n(-207-w)}T-62 ${n(-206+w)}L-52 ${n(-187+w)}L-62 ${n(-167+w)}Q-40 ${n(-162-w)} -20 ${n(-168-w)}T20 -168Z`);
     if(run&&(seed+=dt)>70){ seed=0; const c=document.createElementNS("http://www.w3.org/2000/svg","ellipse"); c.setAttribute("cx",n(x-dir*s*38)); c.setAttribute("cy",n(y-2)); c.setAttribute("rx",n(9*s)); c.setAttribute("ry",n(6*s)); c.setAttribute("fill","#E3D0A6"); c.setAttribute("stroke","rgba(120,90,50,.55)"); c.setAttribute("stroke-width","2"); dust.append(c); c.style.transformBox="fill-box"; c.style.transformOrigin="center"; c.animate([{transform:"scale(.5)",opacity:.95},{transform:`translate(${-dir*22}px,-14px) scale(1.7)`,opacity:0}],{duration:460,easing:"ease-out"}).onfinish=()=>c.remove(); }
@@ -1553,11 +1553,11 @@ function makeRider(root,INK){
   const off=()=>{ on=false; mv=null; cancelAnimationFrame(raf); raf=0; clearTimeout(bye); el.style.display="none"; dust.innerHTML=""; };
   return { off,
     // 자리까지 달려감. 걸리는 시간(ms)을 돌려줌. 이미 달리는 중이면 있던 곳에서 이어 달림
-    to(tx,ty,o){ clearTimeout(bye); s=o.s; W=o.W; q(".cb").setAttribute("stroke",o.color);
+    to(tx,ty,o){ clearTimeout(bye); pace=Math.max(.62,Math.min(1,(o.v||.85)/.8)); s=o.s; W=o.W; q(".cb").setAttribute("stroke",o.color);
       if(!on){ on=true; dir=tx<W/2?1:-1; x=dir>0?-110*s:W+110*s; y=ty+18; rear=0; gait=1; el.style.display=""; last=performance.now(); raf=requestAnimationFrame(tick); }
       hold(1); const d=tx-20*s*(Math.abs(tx-x)<5?dir:Math.sign(tx-x)), ms=Math.max(o.min||0,Math.hypot(d-x,ty-y)/(o.v||.85)); go(d,ty,ms,o.stop); return ms; },
     plant(stay,big){ hold(0); if(big) rear=1; clearTimeout(bye); bye=setTimeout(()=>go(dir>0?W+130*s:-130*s,y+10,(dir>0?W+130*s-x:x+130*s)/.95,0,off),stay); },
-    say(t,ms){ const b=sayE, w=[...t].reduce((a,c)=>a+(/[\x00-\x7f]/.test(c)?12:26),0)+34; b.innerHTML=`<path d="M${-w/2+12} -46H${w/2-12}Q${w/2} -46 ${w/2} -34V-14Q${w/2} -2 ${w/2-12} -2H9L0 12L-7 -2H${-w/2+12}Q${-w/2} -2 ${-w/2} -14V-34Q${-w/2} -46 ${-w/2+12} -46Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><text y="-15" font-size="26" fill="#1E1E1E">${t}</text>`; bw=w; b.style.display=""; clearTimeout(sayT); sayT=setTimeout(()=>{ b.style.display="none"; },ms); },
+    say(t,ms){ const b=sayE, w=[...t].reduce((a,c)=>a+(/[\x00-\x7f]/.test(c)?15:32),0)+36; b.innerHTML=`<path d="M${-w/2+12} -46H${w/2-12}Q${w/2} -46 ${w/2} -34V-14Q${w/2} -2 ${w/2-12} -2H9L0 12L-7 -2H${-w/2+12}Q${-w/2} -2 ${-w/2} -14V-34Q${-w/2} -46 ${-w/2+12} -46Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><text y="-13" font-size="32" fill="#1E1E1E">${t}</text>`; bw=w; b.style.display=""; clearTimeout(sayT); sayT=setTimeout(()=>{ b.style.display="none"; },ms); },
     sayE, leave(){ clearTimeout(bye); if(on) go(dir>0?W+130*s:-130*s,y,(dir>0?W+130*s-x:x+130*s)/1.5,0,off); },
     pos:()=>({on,x,y}) };
 }
@@ -1688,12 +1688,13 @@ const MAP = (() => {
   const SAY = ["명당이 어디냐!", "저기다!", "여긴가?", "이랴!", "내가 먼저다!", "여기가 명당일세!", "비켜라, 비켜!", "저쪽이 좋겠소", "산이 좋구나!", "물이 좋구나!", "서둘러라!", "아니, 저긴가?"];
   function startIntro(){
     const lines = shuffle(SAY.slice()); let li = 0;
-    const n = Math.max(3, Math.min(tall ? 5 : 7, Math.round(P.length / 3))), T0 = performance.now(), len = fx("talk") ? 3800 : 2900, box = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.setAttribute("class", "crew"); fgE.append(box);
+    const n = Math.max(3, Math.min(tall ? 5 : 7, Math.round(P.length / 3))), T0 = performance.now(), len = fx("talk") ? 6000 : 3400, box = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.setAttribute("class", "crew"); fgE.append(box);
     crew = [...Array(n)].map((_, i) => { const r = makeRider(box, INK), c = { r, t:0 }; let last = null;
       const next = () => { if(!introT) return; if(performance.now() - T0 > len - 250){ r.leave(); return; }
-        const far = P.filter(p => p !== last && (!last || Math.hypot(p.x - last.x, p.y - last.y) > lw * 1.6)), q = (far.length ? far : P)[rand((far.length ? far : P).length)]; last = q;
-        c.t = setTimeout(next, r.to(q.x, q.y + lh*.36, { s:Math.max(.55, lw/140*.86), W, color:GCOL[i % 8][1], v:1.15 + Math.random()*.5, min:240 }));
-        if(fx("talk") && performance.now() - T0 < len - 900 && performance.now() > (c.quiet || 0) && crew.filter(k => k.quiet > performance.now()).length < 3){ r.say(lines[li++ % lines.length], 1300); c.quiet = performance.now() + 1300 } };
+        const far = P.filter(p => p !== last && (!last || Math.hypot(p.x - last.x, p.y - last.y) > lw * 1.6)),
+          room = far.filter(p => crew.every(k => k === c || !k.goal || Math.abs(k.goal.x - p.x) > lw * 1.5 || Math.abs(k.goal.y - p.y) > lh * 1.4)), from = room.length ? room : far.length ? far : P, q = from[rand(from.length)]; last = c.goal = q;
+        c.t = setTimeout(next, r.to(q.x, q.y + lh*.36, { s:Math.max(.55, lw/140*.86), W, color:GCOL[i % 8][1], v:(fx("talk") ? .42 : .8) + Math.random()*.16, min:240 }));
+        if(fx("talk") && performance.now() - T0 < len - 1800 && performance.now() > (c.quiet || 0) && crew.filter(k => k.quiet > performance.now()).length < 2 && crew.every(k => { if(k === c || !(k.quiet > performance.now())) return true; const A = c.r.pos(), B = k.r.pos(), near = (x, y, X, Y) => Math.abs(x - X) < 340 && Math.abs(y - Y) < 90; return !near(A.x, A.y, B.x, B.y) && !near(q.x, q.y, k.goal.x, k.goal.y); })){ r.say(lines[li++ % lines.length], 2000); c.quiet = performance.now() + 2000 } };
       c.t = setTimeout(next, i * 130); return c; });
     const top = document.createElementNS("http://www.w3.org/2000/svg", "g"); box.append(top); crew.forEach(c => top.append(c.r.sayE));   // 말풍선은 맨 위에
     introT = setTimeout(() => { const old = crew; crew = []; introT = 0; anim(box, [{ opacity:1 }, { opacity:1, offset:.62 }, { opacity:0 }], 1200, { fill:"forwards" }); sweep = () => { sweep = null; old.forEach(c => { clearTimeout(c.t); c.r.off(); }); box.remove(); }; const mine = sweep; setTimeout(() => { if(sweep === mine) mine(); }, 1200); if(document.querySelector("[data-mapslot]") && el.isConnected) paint(true); }, len);
